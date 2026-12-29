@@ -107,6 +107,20 @@ export function drawIsland(ctx, island, time) {
   ctx.stroke();
   ctx.restore();
 
+  // Capture progress arc
+  if (island.captureProgress > 0 && island.capturingOwner) {
+    const progressRatio = Math.min(1, island.captureProgress / 100);
+    const startAngle = -Math.PI / 2;
+    const endAngle = startAngle + Math.PI * 2 * progressRatio;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, radius + 20, startAngle, endAngle);
+    ctx.strokeStyle = island.capturingOwner === 'player' ? '#38bdf8' : '#f87171';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Sandy beach
   ctx.beginPath();
   ctx.arc(x, y, radius + 6, 0, Math.PI * 2);

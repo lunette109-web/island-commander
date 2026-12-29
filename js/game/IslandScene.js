@@ -169,6 +169,9 @@ export class IslandScene {
       }
     }
 
+    // Update island capture progress
+    this._updateIslandCapture(dt);
+
     // Remove destroyed ships
     this.ships = this.ships.filter((s) => s.hp > 0);
     if (this.selectedShip && !this.ships.includes(this.selectedShip)) {
@@ -192,6 +195,55 @@ export class IslandScene {
       r.radius += 48 * dt;
       if (r.life <= 0) {
         this.tapRipples.splice(i, 1);
+      }
+    }
+  }
+
+  _updateIslandCapture(dt) {
+    for (const island of this.islands) {
+      if (island.captureProgress === undefined) {
+        island.captureProgress = 0;
+        island.capturingOwner = null;
+      }
+
+      const captureRange = island.radius + 75;
+      let playerCount = 0;
+      let enemyCount = 0;
+
+      for (const ship of this.ships) {
+        if (Math.hypot(ship.x - island.x, ship.y - island.y) <= captureRange) {
+          if (ship.owner === 'player') playerCount += 1;
+          else if (ship.owner === 'enemy') enemyCount += 1;
+        }
+      }
+
+      if (playerCount > 0 && enemyCount === 0 && island.owner !== 'player') {
+        if (island.capturingOwner !== 'player') {
+          island.capturingOwner = 'player';
+          island.captureProgress = 0;
+        }
+        island.captureProgress = Math.min(100, island.captureProgress + 28 * playerCount * dt);
+        if (island.captureProgress >= 100) {
+          island.owner = 'player';
+          island.captureProgress = 0;
+          island.capturingOwner = null;
+        }
+      } else if (enemyCount > 0 && playerCount === 0 && island.owner !== 'enemy') {
+        if (island.capturingOwner !== 'enemy') {
+          island.capturingOwner = 'enemy';
+          island.captureProgress = 0;
+        }
+        island.captureProgress = Math.min(100, island.captureProgress + 25 * enemyCount * dt);
+        if (island.captureProgress >= 100) {
+          island.owner = 'enemy';
+          island.captureProgress = 0;
+          island.capturingOwner = null;
+        }
+      } else if (playerCount === 0 && enemyCount === 0 && island.captureProgress > 0) {
+        island.captureProgress = Math.max(0, island.captureProgress - 15 * dt);
+        if (island.captureProgress === 0) {
+          island.capturingOwner = null;
+        }
       }
     }
   }
