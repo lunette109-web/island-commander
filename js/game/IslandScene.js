@@ -46,6 +46,8 @@ export class IslandScene {
     this.wakes = [];
     this.projectiles = [];
     this.tapRipples = [];
+    this.explosions = [];
+    this.damageTexts = [];
   }
 
   /**
@@ -159,6 +161,11 @@ export class IslandScene {
       for (const ship of this.ships) {
         if (ship.owner !== p.owner && Math.hypot(ship.x - p.x, ship.y - p.y) <= 18) {
           ship.hp -= p.damage;
+          this.explosions.push({ x: p.x, y: p.y, radius: 6, maxRadius: 22, life: 0.3, maxLife: 0.3, color: p.owner === 'player' ? '#7dd3fc' : '#fca5a5' });
+          this.damageTexts.push({ x: ship.x, y: ship.y - 26, text: `-${p.damage}`, life: 0.7, maxLife: 0.7, color: '#fef08a' });
+          if (ship.hp <= 0) {
+            this.explosions.push({ x: ship.x, y: ship.y, radius: 10, maxRadius: 42, life: 0.5, maxLife: 0.5, color: '#fb923c' });
+          }
           hit = true;
           break;
         }
@@ -169,8 +176,23 @@ export class IslandScene {
       }
     }
 
-    // Update island capture progress
+    // Update island capture progress & fort defense
     this._updateIslandCapture(dt);
+    this._updateIslandDefense(dt);
+
+    // Update explosions & floating damage numbers
+    for (let i = this.explosions.length - 1; i >= 0; i -= 1) {
+      const e = this.explosions[i];
+      e.life -= dt;
+      e.radius += ((e.maxRadius - e.radius) * 8) * dt;
+      if (e.life <= 0) this.explosions.splice(i, 1);
+    }
+    for (let i = this.damageTexts.length - 1; i >= 0; i -= 1) {
+      const d = this.damageTexts[i];
+      d.life -= dt;
+      d.y -= 24 * dt;
+      if (d.life <= 0) this.damageTexts.splice(i, 1);
+    }
 
     // Remove destroyed ships
     this.ships = this.ships.filter((s) => s.hp > 0);
@@ -196,6 +218,32 @@ export class IslandScene {
       if (r.life <= 0) {
         this.tapRipples.splice(i, 1);
       }
+    }
+  }
+
+  _updateIslandDefense(dt) {
+    for (const island of this.islands) {
+      if (!island.hasFort || island.owner === 'neutral') continue;
+      island.fireCooldown = Math.max(0, (island.fireCooldown || 0) - dt);
+      if (island.fireCooldown > 0) continue;
+
+      const defenseRange = island.radius + 140;
+      const target = this.ships.find(
+        (s) => s.owner !== island.owner && Math.hypot(s.x - island.x, s.y - island.y) <= defenseRange
+      );
+      if (!target) continue;
+
+      const angle = Math.atan2(target.y - island.y, target.x - island.x);
+      this.projectiles.push({
+        x: island.x + Math.cos(angle) * 20,
+        y: island.y + Math.sin(angle) * 20,
+        vx: Math.cos(angle) * 340,
+        vy: Math.sin(angle) * 340,
+        owner: island.owner,
+        damage: 12,
+        life: 0.75,
+      });
+      island.fireCooldown = 1.4;
     }
   }
 
@@ -433,6 +481,33 @@ export class IslandScene {
     // Projectiles
     for (const proj of this.projectiles) {
       drawProjectile(ctx, proj);
+    }
+
+    // Impact & destruction explosions
+    for (const e of this.explosions) {
+      const alpha = Math.max(0, e.life / e.maxLife) * 0.8;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Floating damage numbers
+    for (const d of this.damageTexts) {
+      const alpha = Math.max(0, d.life / d.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      renderer.drawText(d.text, d.x, d.y, {
+        color: d.color,
+        font: 'bold 13px system-ui, sans-serif',
+        align: 'center',
+        baseline: 'bottom',
+      });
+      ctx.restore();
     }
 
     if (isPaused) {
