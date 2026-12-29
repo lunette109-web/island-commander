@@ -6,10 +6,23 @@ import { IslandScene } from './game/IslandScene.js';
 function init() {
   const canvas = document.getElementById('game-canvas');
   const fpsElement = document.getElementById('hud-fps');
+  const fleetElement = document.getElementById('hud-fleet');
+  const deployBtn = document.getElementById('btn-deploy');
   const pauseBtn = document.getElementById('btn-pause');
 
   const renderer = new Renderer(canvas, 1280, 720);
   const input = new InputManager(canvas, (cx, cy) => renderer.screenToWorld(cx, cy));
+  const scene = new IslandScene();
+
+  const syncHud = () => {
+    const status = scene.getFleetStatus();
+    if (fleetElement) {
+      fleetElement.textContent = `Fleet: ${status.active}/${status.max} (Reserve: ${status.reserve})`;
+    }
+    if (deployBtn) {
+      deployBtn.disabled = !status.canDeploy;
+    }
+  };
 
   const engine = new GameEngine({
     renderer,
@@ -18,8 +31,16 @@ function init() {
       if (fpsElement) {
         fpsElement.textContent = `FPS: ${fps}`;
       }
+      syncHud();
     },
   });
+
+  if (deployBtn) {
+    deployBtn.addEventListener('click', () => {
+      scene.deployReserveShip();
+      syncHud();
+    });
+  }
 
   if (pauseBtn) {
     pauseBtn.addEventListener('click', () => {
@@ -28,7 +49,8 @@ function init() {
     });
   }
 
-  engine.setScene(new IslandScene());
+  engine.setScene(scene);
+  syncHud();
   engine.start();
 }
 

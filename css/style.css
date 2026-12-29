@@ -77,8 +77,13 @@ body {
   cursor: pointer;
 }
 
-.hud-btn:hover {
+.hud-btn:hover:not(:disabled) {
   background: rgba(14, 116, 144, 0.6);
+}
+
+.hud-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .noscript-msg {

@@ -26,12 +26,16 @@ export class IslandScene {
       { id: 'east-bastion', x: 1010, y: 530, radius: 52, owner: 'enemy', hasFort: false },
     ];
 
-    // Player's limited fleet (4 ships) + enemy defenders assigned to enemy islands
+    this.maxFleetSize = 4;
+    this.reserveFleet = [
+      { id: 'frigate-2', speed: 230, hp: 100, maxHp: 100 },
+      { id: 'scout-1', speed: 275, hp: 75, maxHp: 75 },
+    ];
+
+    // Active ships: player starts with 2 deployed + 2 in reserve (max 4)
     this.ships = [
       { id: 'flagship', x: 350, y: 470, angle: -0.4, speed: 210, hp: 140, maxHp: 140, owner: 'player', target: null, fireCooldown: 0 },
       { id: 'frigate-1', x: 310, y: 560, angle: -0.2, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null, fireCooldown: 0 },
-      { id: 'frigate-2', x: 400, y: 550, angle: -0.5, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null, fireCooldown: 0 },
-      { id: 'scout-1', x: 350, y: 260, angle: 0.1, speed: 275, hp: 75, maxHp: 75, owner: 'player', target: null, fireCooldown: 0 },
       { id: 'raider-1', x: 930, y: 210, angle: 2.8, speed: 165, hp: 110, maxHp: 110, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
       { id: 'raider-2', x: 910, y: 520, angle: 3.1, speed: 165, hp: 100, maxHp: 100, owner: 'enemy', homeIslandId: 'east-bastion', target: null, fireCooldown: 0 },
       { id: 'raider-3', x: 1080, y: 360, angle: 3.0, speed: 185, hp: 90, maxHp: 90, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
@@ -252,6 +256,43 @@ export class IslandScene {
       life: 0.7,
     });
     ship.fireCooldown = ship.owner === 'player' ? 0.75 : 0.95;
+  }
+
+  getFleetStatus() {
+    const active = this.ships.filter((s) => s.owner === 'player').length;
+    const reserve = this.reserveFleet.length;
+    const hasPlayerIsland = this.selectedIsland && this.selectedIsland.owner === 'player';
+    return {
+      active,
+      max: this.maxFleetSize,
+      reserve,
+      canDeploy: active < this.maxFleetSize && reserve > 0 && Boolean(hasPlayerIsland),
+    };
+  }
+
+  deployReserveShip() {
+    const status = this.getFleetStatus();
+    if (!status.canDeploy) return false;
+
+    const template = this.reserveFleet.shift();
+    const island = this.selectedIsland;
+    const spawnAngle = Math.random() * Math.PI * 2;
+    const spawnDist = island.radius + 32;
+
+    const newShip = {
+      ...template,
+      x: Math.max(24, Math.min(1256, island.x + Math.cos(spawnAngle) * spawnDist)),
+      y: Math.max(24, Math.min(696, island.y + Math.sin(spawnAngle) * spawnDist)),
+      angle: spawnAngle,
+      owner: 'player',
+      target: null,
+      fireCooldown: 0,
+    };
+
+    this.ships.push(newShip);
+    this.selectedShip = newShip;
+    this.selectedIsland = null;
+    return true;
   }
 
   _rotateToward(current, target, maxDelta) {
