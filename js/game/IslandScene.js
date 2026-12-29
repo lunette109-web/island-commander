@@ -71,7 +71,10 @@ export class IslandScene {
         this.selectedIsland = clickedIsland;
         this.selectedShip = null;
       } else if (this.selectedShip) {
-        this.selectedShip.target = { x: px, y: py };
+        this.selectedShip.target = {
+          x: Math.max(24, Math.min(1256, px)),
+          y: Math.max(24, Math.min(696, py)),
+        };
       }
     }
     this.wasPointerDown = input.pointer.isDown;
@@ -112,15 +115,28 @@ export class IslandScene {
         if (dist <= 6) {
           ship.target = null;
         } else {
+          const desiredAngle = Math.atan2(dy, dx);
+          ship.angle = this._rotateToward(ship.angle, desiredAngle, 6.5 * dt);
           const step = Math.min(ship.speed * dt, dist);
           ship.x += (dx / dist) * step;
           ship.y += (dy / dist) * step;
-          ship.angle = Math.atan2(dy, dx);
           this._spawnWake(ship);
         }
       }
 
-      // Clamp ships inside the 1280x720 arena
+      // Keep ships outside island landmasses
+      for (const island of this.islands) {
+        const ix = ship.x - island.x;
+        const iy = ship.y - island.y;
+        const dist = Math.hypot(ix, iy);
+        const minDist = island.radius + 20;
+        if (dist > 0 && dist < minDist) {
+          ship.x = island.x + (ix / dist) * minDist;
+          ship.y = island.y + (iy / dist) * minDist;
+        }
+      }
+
+      // Clamp ships inside the 1280x720 playable arena
       ship.x = Math.max(24, Math.min(1256, ship.x));
       ship.y = Math.max(24, Math.min(696, ship.y));
 
@@ -236,6 +252,14 @@ export class IslandScene {
       life: 0.7,
     });
     ship.fireCooldown = ship.owner === 'player' ? 0.75 : 0.95;
+  }
+
+  _rotateToward(current, target, maxDelta) {
+    let diff = target - current;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    if (Math.abs(diff) <= maxDelta) return target;
+    return current + Math.sign(diff) * maxDelta;
   }
 
   _spawnWake(ship) {
