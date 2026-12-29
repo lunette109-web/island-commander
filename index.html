@@ -11,7 +11,7 @@
   <div id="game-container">
     <canvas id="game-canvas" aria-label="Island Commander 2D Game Arena"></canvas>
 
-    <header id="hud">
+    <header id="hud" class="hidden">
       <div class="hud-panel">
         <span class="hud-title">Island Commander</span>
         <span id="hud-level" class="hud-stat">Level: 1</span>
@@ -31,6 +31,38 @@
         <span>Pause: P</span>
       </div>
     </header>
+
+    <div id="main-menu" class="menu-overlay">
+      <div class="menu-card">
+        <h1 class="menu-title">Island Commander</h1>
+        <p class="menu-subtitle">2D Naval Strategy</p>
+
+        <div class="menu-actions">
+          <button id="btn-play" type="button" class="menu-btn primary">Play</button>
+          <button id="btn-instructions" type="button" class="menu-btn">Instructions</button>
+          <button id="btn-sound" type="button" class="menu-btn">Sound: ON</button>
+        </div>
+
+        <div class="menu-info">
+          <p><strong>Objective:</strong> Capture all islands before the timer runs out.</p>
+          <p><strong>Version:</strong> 1.0 &bull; Single-Screen Arena</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="instructions-modal" class="menu-overlay hidden">
+      <div class="menu-card">
+        <h2 class="menu-title">How to Play</h2>
+        <ul class="instructions-list">
+          <li><strong>Select:</strong> Click or tap a blue ship or any island.</li>
+          <li><strong>Move:</strong> Click/tap open water or use WASD / Arrow keys.</li>
+          <li><strong>Deploy:</strong> Select a player-owned island and click <em>Deploy</em>.</li>
+          <li><strong>Capture:</strong> Keep ships near neutral or enemy islands to capture them.</li>
+          <li><strong>Pause:</strong> Press <em>P</em> or click <em>Pause</em>.</li>
+        </ul>
+        <button id="btn-close-instructions" type="button" class="menu-btn primary">Back</button>
+      </div>
+    </div>
   </div>
 
   <noscript>

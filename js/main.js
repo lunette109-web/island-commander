@@ -15,6 +15,15 @@ function init() {
   const remainingElement = document.getElementById('hud-remaining');
   const deployBtn = document.getElementById('btn-deploy');
   const pauseBtn = document.getElementById('btn-pause');
+  const hudElement = document.getElementById('hud');
+  const mainMenu = document.getElementById('main-menu');
+  const instructionsModal = document.getElementById('instructions-modal');
+  const playBtn = document.getElementById('btn-play');
+  const instructionsBtn = document.getElementById('btn-instructions');
+  const closeInstructionsBtn = document.getElementById('btn-close-instructions');
+  const soundBtn = document.getElementById('btn-sound');
+
+  let soundEnabled = true;
 
   const renderer = new Renderer(canvas, 1280, 720);
   const input = new InputManager(canvas, (cx, cy) => renderer.screenToWorld(cx, cy));
@@ -64,6 +73,35 @@ function init() {
     });
   }
 
+  if (playBtn) {
+    playBtn.addEventListener('click', () => {
+      if (mainMenu) mainMenu.classList.add('hidden');
+      if (hudElement) hudElement.classList.remove('hidden');
+      engine.isPaused = false;
+      if (pauseBtn) pauseBtn.textContent = 'Pause';
+    });
+  }
+
+  if (instructionsBtn && instructionsModal) {
+    instructionsBtn.addEventListener('click', () => {
+      instructionsModal.classList.remove('hidden');
+    });
+  }
+
+  if (closeInstructionsBtn && instructionsModal) {
+    closeInstructionsBtn.addEventListener('click', () => {
+      instructionsModal.classList.add('hidden');
+    });
+  }
+
+  if (soundBtn) {
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = `Sound: ${soundEnabled ? 'ON' : 'OFF'}`;
+    });
+  }
+
+  engine.isPaused = true;
   engine.setScene(scene);
   syncHud();
   engine.start();
