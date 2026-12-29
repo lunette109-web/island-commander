@@ -264,6 +264,10 @@ export class IslandScene {
     const allCaptured = this.islands.every((isl) => isl.owner === 'player');
     const playerShipsLeft = this.ships.some((s) => s.owner === 'player') || this.reserveFleet.length > 0;
     if (allCaptured) {
+      const timeBonus = Math.ceil(this.timeRemaining) * 5;
+      const survivingShips = this.ships.filter((s) => s.owner === 'player').length;
+      const fleetBonus = survivingShips * 100;
+      this.score += timeBonus + fleetBonus;
       this.gameStatus = 'won';
     } else if (this.timeRemaining <= 0 || !playerShipsLeft) {
       this.gameStatus = 'lost';

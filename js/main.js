@@ -39,6 +39,11 @@ function init() {
   const endMenuBtn = document.getElementById('btn-end-menu');
 
   let soundEnabled = true;
+  const levelPerformance = {
+    1: { lastScore: 0, bestScore: 0 },
+    2: { lastScore: 0, bestScore: 0 },
+  };
+  let endScreenShownForStatus = 'playing';
 
   const renderer = new Renderer(canvas, 1280, 720);
   const input = new InputManager(canvas, (cx, cy) => renderer.screenToWorld(cx, cy));
@@ -75,17 +80,28 @@ function init() {
     }
 
     if (endScreen && scene.gameStatus !== 'playing') {
+      if (endScreenShownForStatus !== scene.gameStatus) {
+        endScreenShownForStatus = scene.gameStatus;
+        const perf = levelPerformance[scene.level] || { lastScore: 0, bestScore: 0 };
+        perf.lastScore = hud.score;
+        if (hud.score > perf.bestScore) perf.bestScore = hud.score;
+        levelPerformance[scene.level] = perf;
+      }
+
       endScreen.classList.remove('hidden');
       if (endTitle) {
         endTitle.textContent = scene.gameStatus === 'won' ? `VICTORY! LEVEL ${scene.level} COMPLETE` : 'DEFEAT';
         endTitle.style.color = scene.gameStatus === 'won' ? '#38bdf8' : '#f87171';
       }
       if (endSummary) {
-        endSummary.textContent = `Final Score: ${hud.score} • Captured Islands: ${hud.capturedIslands}/${scene.islands.length}`;
+        const perf = levelPerformance[scene.level];
+        endSummary.textContent = `Level ${scene.level} Score: ${hud.score} (Best: ${perf.bestScore}) • Islands: ${hud.capturedIslands}/${scene.islands.length}`;
       }
       if (nextLevelBtn) {
         nextLevelBtn.classList.toggle('hidden', !(scene.gameStatus === 'won' && scene.level === 1));
       }
+    } else {
+      endScreenShownForStatus = 'playing';
     }
   };
 
