@@ -1,22 +1,34 @@
+import {
+  drawOceanBackground,
+  drawIsland,
+  drawShip,
+  drawSelectionIndicator,
+  drawWaypointMarker,
+} from './Visuals.js';
+
 /**
- * Single-screen 2D game arena (1280x720 virtual space) with ocean backdrop,
- * island terrain, boundary clamping, and desktop + mobile controls.
+ * Single-screen 2D strategy arena with ocean backdrop, islands, ships,
+ * selection indicators, and water wake effects.
  */
 export class IslandScene {
   constructor() {
     this.time = 0;
-    this.arenaRadius = 260;
-    this.player = {
-      x: 640,
-      y: 360,
-      radius: 18,
-      speed: 260,
-    };
-  }
+    this.wasPointerDown = false;
 
-  onEnter(engine) {
-    this.player.x = engine.renderer.width / 2;
-    this.player.y = engine.renderer.height / 2;
+    this.islands = [
+      { x: 640, y: 360, radius: 74, hasFort: true },
+      { x: 260, y: 210, radius: 52, hasFort: false },
+      { x: 1020, y: 510, radius: 56, hasFort: false },
+    ];
+
+    this.ships = [
+      { id: 'flagship', x: 460, y: 420, angle: -0.4, speed: 220, faction: 'player', target: null },
+      { id: 'escort', x: 520, y: 480, angle: -0.3, speed: 240, faction: 'player', target: null },
+      { id: 'raider', x: 920, y: 220, angle: 2.6, speed: 150, faction: 'enemy', target: null },
+    ];
+
+    this.selectedShip = this.ships[0];
+    this.wakes = [];
   }
 
   /**
@@ -26,39 +38,82 @@ export class IslandScene {
   update(dt, input) {
     this.time += dt;
 
-    let dx = 0;
-    let dy = 0;
-    if (input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp')) dy -= 1;
-    if (input.isKeyDown('KeyS') || input.isKeyDown('ArrowDown')) dy += 1;
-    if (input.isKeyDown('KeyA') || input.isKeyDown('ArrowLeft')) dx -= 1;
-    if (input.isKeyDown('KeyD') || input.isKeyDown('ArrowRight')) dx += 1;
+    // Handle pointer click/tap for ship selection or waypoint order
+    if (input.pointer.isDown && !this.wasPointerDown) {
+      const clickedShip = this.ships.find(
+        (s) => s.faction === 'player' && Math.hypot(s.x - input.pointer.x, s.y - input.pointer.y) <= 26
+      );
+      if (clickedShip) {
+        this.selectedShip = clickedShip;
+      } else if (this.selectedShip) {
+        this.selectedShip.target = { x: input.pointer.x, y: input.pointer.y };
+      }
+    }
+    this.wasPointerDown = input.pointer.isDown;
 
-    if (dx !== 0 || dy !== 0) {
-      const length = Math.hypot(dx, dy);
-      this.player.x += (dx / length) * this.player.speed * dt;
-      this.player.y += (dy / length) * this.player.speed * dt;
-    } else if (input.pointer.isDown) {
-      // Touch / mouse drag movement toward pointer in virtual arena coordinates
-      const pdx = input.pointer.x - this.player.x;
-      const pdy = input.pointer.y - this.player.y;
-      const dist = Math.hypot(pdx, pdy);
-      if (dist > 6) {
-        this.player.x += (pdx / dist) * this.player.speed * dt;
-        this.player.y += (pdy / dist) * this.player.speed * dt;
+    // Keyboard movement for the selected ship
+    if (this.selectedShip) {
+      let dx = 0;
+      let dy = 0;
+      if (input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp')) dy -= 1;
+      if (input.isKeyDown('KeyS') || input.isKeyDown('ArrowDown')) dy += 1;
+      if (input.isKeyDown('KeyA') || input.isKeyDown('ArrowLeft')) dx -= 1;
+      if (input.isKeyDown('KeyD') || input.isKeyDown('ArrowRight')) dx += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        this.selectedShip.target = null;
+        const len = Math.hypot(dx, dy);
+        const vx = (dx / len) * this.selectedShip.speed * dt;
+        const vy = (dy / len) * this.selectedShip.speed * dt;
+        this.selectedShip.x += vx;
+        this.selectedShip.y += vy;
+        this.selectedShip.angle = Math.atan2(vy, vx);
+        this._spawnWake(this.selectedShip);
       }
     }
 
-    // Clamp player inside the island arena
-    const cx = 640;
-    const cy = 360;
-    const maxDist = this.arenaRadius - this.player.radius;
-    const offsetX = this.player.x - cx;
-    const offsetY = this.player.y - cy;
-    const distFromCenter = Math.hypot(offsetX, offsetY);
-    if (distFromCenter > maxDist) {
-      this.player.x = cx + (offsetX / distFromCenter) * maxDist;
-      this.player.y = cy + (offsetY / distFromCenter) * maxDist;
+    // Update ships moving toward waypoints
+    for (const ship of this.ships) {
+      if (ship.target) {
+        const dx = ship.target.x - ship.x;
+        const dy = ship.target.y - ship.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= 6) {
+          ship.target = null;
+        } else {
+          const step = Math.min(ship.speed * dt, dist);
+          ship.x += (dx / dist) * step;
+          ship.y += (dy / dist) * step;
+          ship.angle = Math.atan2(dy, dx);
+          this._spawnWake(ship);
+        }
+      }
+
+      // Clamp ships inside the 1280x720 arena
+      ship.x = Math.max(24, Math.min(1256, ship.x));
+      ship.y = Math.max(24, Math.min(696, ship.y));
     }
+
+    // Update wake particles
+    for (let i = this.wakes.length - 1; i >= 0; i -= 1) {
+      const w = this.wakes[i];
+      w.life -= dt;
+      w.radius += 14 * dt;
+      if (w.life <= 0) {
+        this.wakes.splice(i, 1);
+      }
+    }
+  }
+
+  _spawnWake(ship) {
+    if (Math.random() > 0.35) return;
+    this.wakes.push({
+      x: ship.x - Math.cos(ship.angle) * 16,
+      y: ship.y - Math.sin(ship.angle) * 16,
+      radius: 4,
+      life: 0.65,
+      maxLife: 0.65,
+    });
   }
 
   /**
@@ -67,54 +122,41 @@ export class IslandScene {
    */
   render(renderer, isPaused) {
     const { width, height, ctx } = renderer;
-    const cx = width / 2;
-    const cy = height / 2;
 
-    // Deep ocean background
-    renderer.clear('#0c2d48');
+    drawOceanBackground(ctx, width, height, this.time);
 
-    // Subtle ocean grid
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
-    ctx.lineWidth = 1;
-    const gridSize = 64;
-    ctx.beginPath();
-    for (let x = gridSize; x < width; x += gridSize) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
+    // Water wake particles
+    for (const w of this.wakes) {
+      const alpha = Math.max(0, w.life / w.maxLife) * 0.45;
+      ctx.strokeStyle = `rgba(224, 242, 254, ${alpha})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+      ctx.stroke();
     }
-    for (let y = gridSize; y < height; y += gridSize) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
+
+    // Islands
+    for (const island of this.islands) {
+      drawIsland(ctx, island, this.time);
     }
-    ctx.stroke();
 
-    // Animated shallow-water shoreline ring
-    const pulse = Math.sin(this.time * 2) * 8;
-    renderer.drawCircle(cx, cy, this.arenaRadius + 45 + pulse, 'rgba(20, 93, 160, 0.45)');
+    // Waypoint & selection indicator
+    if (this.selectedShip) {
+      if (this.selectedShip.target) {
+        drawWaypointMarker(ctx, this.selectedShip.target.x, this.selectedShip.target.y, this.time);
+      }
+      drawSelectionIndicator(ctx, this.selectedShip.x, this.selectedShip.y, 26, this.time);
+    }
 
-    // Sandy beach & lush island arena
-    renderer.drawCircle(cx, cy, this.arenaRadius + 18, '#e6c280', '#d4a373', 4);
-    renderer.drawCircle(cx, cy, this.arenaRadius, '#2d6a4f', '#1b4332', 3);
-
-    // Arena border ring
-    ctx.strokeStyle = 'rgba(248, 250, 252, 0.18)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(2, 2, width - 4, height - 4);
-
-    // Commander unit
-    renderer.drawCircle(
-      this.player.x,
-      this.player.y,
-      this.player.radius,
-      '#38bdf8',
-      '#f8fafc',
-      3
-    );
+    // Ships
+    for (const ship of this.ships) {
+      drawShip(ctx, ship);
+    }
 
     if (isPaused) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
       ctx.fillRect(0, 0, width, height);
-      renderer.drawText('PAUSED', cx, cy, {
+      renderer.drawText('PAUSED', width / 2, height / 2, {
         font: 'bold 42px system-ui, sans-serif',
         align: 'center',
         baseline: 'middle',

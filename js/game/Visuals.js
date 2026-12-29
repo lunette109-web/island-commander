@@ -1,0 +1,217 @@
+/**
+ * Strategy-game visual rendering helpers for ocean, islands, ships,
+ * selection indicators, and water/particle effects.
+ */
+
+/**
+ * Draw the layered ocean background with depth gradient, tactical grid, and animated waves.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} width
+ * @param {number} height
+ * @param {number} time
+ */
+export function drawOceanBackground(ctx, width, height, time) {
+  const grad = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.5,
+    80,
+    width * 0.5,
+    height * 0.5,
+    width * 0.75
+  );
+  grad.addColorStop(0, '#0f3b5f');
+  grad.addColorStop(1, '#071d33');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle nautical grid
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+  ctx.lineWidth = 1;
+  const gridSize = 64;
+  ctx.beginPath();
+  for (let x = gridSize; x < width; x += gridSize) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+  }
+  for (let y = gridSize; y < height; y += gridSize) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+  }
+  ctx.stroke();
+
+  // Animated ocean swell lines
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.08)';
+  ctx.lineWidth = 1.5;
+  for (let row = 0; row < 7; row += 1) {
+    const baseY = 70 + row * 105;
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 32) {
+      const y = baseY + Math.sin(x * 0.015 + time * 1.1 + row) * 6;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+}
+
+/**
+ * Draw a stylized strategy-game island with reef, beach, foliage, and optional fort.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Object} island
+ * @param {number} time
+ */
+export function drawIsland(ctx, island, time) {
+  const { x, y, radius, hasFort } = island;
+  const pulse = Math.sin(time * 2 + x * 0.01) * 4;
+
+  // Shallow turquoise reef
+  ctx.beginPath();
+  ctx.arc(x, y, radius + 24 + pulse, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(20, 184, 166, 0.18)';
+  ctx.fill();
+
+  // Foam ring
+  ctx.beginPath();
+  ctx.arc(x, y, radius + 12 + pulse * 0.5, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Sandy beach
+  ctx.beginPath();
+  ctx.arc(x, y, radius + 6, 0, Math.PI * 2);
+  ctx.fillStyle = '#e6c280';
+  ctx.fill();
+  ctx.strokeStyle = '#c89d54';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Lush island interior
+  ctx.beginPath();
+  ctx.arc(x, y, radius - 8, 0, Math.PI * 2);
+  ctx.fillStyle = '#2d6a4f';
+  ctx.fill();
+  ctx.strokeStyle = '#1b4332';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Stylized palm/foliage clusters
+  const treeOffsets = [
+    { dx: -radius * 0.35, dy: -radius * 0.25, r: radius * 0.22 },
+    { dx: radius * 0.3, dy: radius * 0.22, r: radius * 0.2 },
+    { dx: -radius * 0.2, dy: radius * 0.35, r: radius * 0.18 },
+  ];
+  for (const t of treeOffsets) {
+    ctx.beginPath();
+    ctx.arc(x + t.dx, y + t.dy, t.r, 0, Math.PI * 2);
+    ctx.fillStyle = '#40916c';
+    ctx.fill();
+  }
+
+  // Command fort / bastion
+  if (hasFort) {
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.rect(x - 14, y - 14, 28, 28);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x, y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+  }
+}
+
+/**
+ * Draw a top-down strategy-game ship.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Object} ship
+ */
+export function drawShip(ctx, ship) {
+  const { x, y, angle, faction = 'player' } = ship;
+  const hullColor = faction === 'player' ? '#38bdf8' : '#f87171';
+  const trimColor = faction === 'player' ? '#e0f2fe' : '#fee2e2';
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  // Soft water shadow
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(2, 4, 20, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ship hull (pointed bow)
+  ctx.beginPath();
+  ctx.moveTo(20, 0);
+  ctx.lineTo(6, -9);
+  ctx.lineTo(-16, -7);
+  ctx.lineTo(-18, 0);
+  ctx.lineTo(-16, 7);
+  ctx.lineTo(6, 9);
+  ctx.closePath();
+  ctx.fillStyle = hullColor;
+  ctx.fill();
+  ctx.strokeStyle = trimColor;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // Deck & bridge
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-8, -4, 12, 8);
+  ctx.fillStyle = trimColor;
+  ctx.fillRect(-3, -2.5, 5, 5);
+
+  ctx.restore();
+}
+
+/**
+ * Draw a tactical selection indicator around a unit.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ * @param {number} time
+ */
+export function drawSelectionIndicator(ctx, x, y, radius, time) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(time * 0.9);
+
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.restore();
+}
+
+/**
+ * Draw a movement waypoint marker.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} y
+ * @param {number} time
+ */
+export function drawWaypointMarker(ctx, x, y, time) {
+  const pulse = 1 + Math.sin(time * 6) * 0.15;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 10 * pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(x, y, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
