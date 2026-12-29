@@ -38,8 +38,10 @@ export class IslandScene {
     ];
 
     this.selectedShip = this.ships[0];
+    this.selectedIsland = null;
     this.wakes = [];
     this.projectiles = [];
+    this.tapRipples = [];
   }
 
   /**
@@ -49,15 +51,27 @@ export class IslandScene {
   update(dt, input) {
     this.time += dt;
 
-    // Handle pointer click/tap for ship selection or waypoint order
+    // Handle pointer click/tap for ship selection, island selection, or waypoint order
     if (input.pointer.isDown && !this.wasPointerDown) {
+      const px = input.pointer.x;
+      const py = input.pointer.y;
+      this.tapRipples.push({ x: px, y: py, radius: 6, life: 0.35, maxLife: 0.35 });
+
       const clickedShip = this.ships.find(
-        (s) => s.owner === 'player' && Math.hypot(s.x - input.pointer.x, s.y - input.pointer.y) <= 26
+        (s) => s.owner === 'player' && Math.hypot(s.x - px, s.y - py) <= 28
       );
+      const clickedIsland = this.islands.find(
+        (isl) => Math.hypot(isl.x - px, isl.y - py) <= isl.radius + 10
+      );
+
       if (clickedShip) {
         this.selectedShip = clickedShip;
+        this.selectedIsland = null;
+      } else if (clickedIsland) {
+        this.selectedIsland = clickedIsland;
+        this.selectedShip = null;
       } else if (this.selectedShip) {
-        this.selectedShip.target = { x: input.pointer.x, y: input.pointer.y };
+        this.selectedShip.target = { x: px, y: py };
       }
     }
     this.wasPointerDown = input.pointer.isDown;
@@ -148,6 +162,16 @@ export class IslandScene {
       w.radius += 14 * dt;
       if (w.life <= 0) {
         this.wakes.splice(i, 1);
+      }
+    }
+
+    // Update tap/click ripples
+    for (let i = this.tapRipples.length - 1; i >= 0; i -= 1) {
+      const r = this.tapRipples[i];
+      r.life -= dt;
+      r.radius += 48 * dt;
+      if (r.life <= 0) {
+        this.tapRipples.splice(i, 1);
       }
     }
   }
@@ -249,12 +273,39 @@ export class IslandScene {
       drawIsland(ctx, island, this.time);
     }
 
-    // Waypoint & selection indicator
+    // Selected island indicator
+    if (this.selectedIsland) {
+      const isl = this.selectedIsland;
+      const colorMap = { player: '#38bdf8', enemy: '#f87171', neutral: '#cbd5e1' };
+      const label = `${isl.id.toUpperCase()} (${isl.owner.toUpperCase()})`;
+      drawSelectionIndicator(
+        ctx,
+        isl.x,
+        isl.y,
+        isl.radius + 22,
+        this.time,
+        colorMap[isl.owner] || '#cbd5e1',
+        label
+      );
+    }
+
+    // Waypoint & selected ship indicator
     if (this.selectedShip) {
       if (this.selectedShip.target) {
         drawWaypointMarker(ctx, this.selectedShip.target.x, this.selectedShip.target.y, this.time);
       }
-      drawSelectionIndicator(ctx, this.selectedShip.x, this.selectedShip.y, 26, this.time);
+      const shipLabel = `${this.selectedShip.id.toUpperCase()} (${this.selectedShip.hp}/${this.selectedShip.maxHp})`;
+      drawSelectionIndicator(ctx, this.selectedShip.x, this.selectedShip.y, 26, this.time, '#38bdf8', shipLabel);
+    }
+
+    // Tap / click ripples
+    for (const r of this.tapRipples) {
+      const alpha = Math.max(0, r.life / r.maxLife) * 0.65;
+      ctx.strokeStyle = `rgba(125, 211, 252, ${alpha})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     // Ships

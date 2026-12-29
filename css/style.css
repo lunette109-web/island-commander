@@ -65,6 +65,28 @@ body {
   color: #cbd5e1;
 }
 
+.hud-btn {
+  pointer-events: auto;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(14, 116, 144, 0.35);
+  color: #e0f2fe;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hud-btn:hover {
+  background: rgba(14, 116, 144, 0.6);
+}
+
+.noscript-msg {
+  padding: 24px;
+  color: #f8fafc;
+  font-family: system-ui, sans-serif;
+}
+
 .hud-controls {
   color: #94a3b8;
   font-size: 13px;

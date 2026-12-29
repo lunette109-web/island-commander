@@ -220,25 +220,62 @@ export function drawShip(ctx, ship) {
 }
 
 /**
- * Draw a tactical selection indicator around a unit.
+ * Draw a tactical selection indicator around a ship or island.
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} x
  * @param {number} y
  * @param {number} radius
  * @param {number} time
+ * @param {string} [color='#38bdf8']
+ * @param {string} [label]
  */
-export function drawSelectionIndicator(ctx, x, y, radius, time) {
+export function drawSelectionIndicator(ctx, x, y, radius, time, color = '#38bdf8', label = null) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(time * 0.9);
 
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([8, 6]);
+  // Rotating dashed ring
+  ctx.save();
+  ctx.rotate(time * 0.9);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([10, 6]);
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.restore();
+
+  // Tactical corner brackets
+  const b = radius + 6;
+  const len = 8;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  // Top-left
+  ctx.moveTo(-b, -b + len);
+  ctx.lineTo(-b, -b);
+  ctx.lineTo(-b + len, -b);
+  // Top-right
+  ctx.moveTo(b - len, -b);
+  ctx.lineTo(b, -b);
+  ctx.lineTo(b, -b + len);
+  // Bottom-right
+  ctx.moveTo(b, b - len);
+  ctx.lineTo(b, b);
+  ctx.lineTo(b - len, b);
+  // Bottom-left
+  ctx.moveTo(-b + len, b);
+  ctx.lineTo(-b, b);
+  ctx.lineTo(-b, b - len);
+  ctx.stroke();
+
+  if (label) {
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(label, 0, -radius - 10);
+  }
 
   ctx.restore();
 }
