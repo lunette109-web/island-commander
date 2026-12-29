@@ -16,9 +16,13 @@ export class IslandScene {
     this.wasPointerDown = false;
 
     this.islands = [
-      { x: 640, y: 360, radius: 74, hasFort: true },
-      { x: 260, y: 210, radius: 52, hasFort: false },
-      { x: 1020, y: 510, radius: 56, hasFort: false },
+      { id: 'home-base', x: 230, y: 520, radius: 74, owner: 'player', hasFort: true },
+      { id: 'west-outpost', x: 250, y: 190, radius: 48, owner: 'player', hasFort: false },
+      { id: 'central-atoll', x: 640, y: 360, radius: 66, owner: 'neutral', hasFort: true },
+      { id: 'north-shoal', x: 620, y: 135, radius: 42, owner: 'neutral', hasFort: false },
+      { id: 'south-cay', x: 700, y: 585, radius: 45, owner: 'neutral', hasFort: false },
+      { id: 'enemy-citadel', x: 1040, y: 210, radius: 76, owner: 'enemy', hasFort: true },
+      { id: 'east-bastion', x: 1010, y: 530, radius: 52, owner: 'enemy', hasFort: false },
     ];
 
     this.ships = [

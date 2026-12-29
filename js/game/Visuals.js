@@ -54,28 +54,58 @@ export function drawOceanBackground(ctx, width, height, time) {
   }
 }
 
+const OWNER_STYLES = {
+  player: {
+    ringColor: 'rgba(56, 189, 248, 0.75)',
+    reefColor: 'rgba(56, 189, 248, 0.22)',
+    beaconColor: '#38bdf8',
+    fortBorder: '#e0f2fe',
+    dashed: false,
+  },
+  enemy: {
+    ringColor: 'rgba(248, 113, 113, 0.75)',
+    reefColor: 'rgba(248, 113, 113, 0.22)',
+    beaconColor: '#f87171',
+    fortBorder: '#fee2e2',
+    dashed: false,
+  },
+  neutral: {
+    ringColor: 'rgba(148, 163, 184, 0.55)',
+    reefColor: 'rgba(20, 184, 166, 0.18)',
+    beaconColor: '#94a3b8',
+    fortBorder: '#cbd5e1',
+    dashed: true,
+  },
+};
+
 /**
- * Draw a stylized strategy-game island with reef, beach, foliage, and optional fort.
+ * Draw a stylized strategy-game island with reef, beach, foliage, and ownership indicators.
  * @param {CanvasRenderingContext2D} ctx
  * @param {Object} island
  * @param {number} time
  */
 export function drawIsland(ctx, island, time) {
-  const { x, y, radius, hasFort } = island;
+  const { x, y, radius, hasFort, owner = 'neutral' } = island;
+  const style = OWNER_STYLES[owner] || OWNER_STYLES.neutral;
   const pulse = Math.sin(time * 2 + x * 0.01) * 4;
 
-  // Shallow turquoise reef
+  // Shallow reef tinted by ownership
   ctx.beginPath();
   ctx.arc(x, y, radius + 24 + pulse, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(20, 184, 166, 0.18)';
+  ctx.fillStyle = style.reefColor;
   ctx.fill();
 
-  // Foam ring
+  // Ownership territory ring
+  ctx.save();
   ctx.beginPath();
-  ctx.arc(x, y, radius + 12 + pulse * 0.5, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(224, 242, 254, 0.25)';
-  ctx.lineWidth = 2;
+  ctx.arc(x, y, radius + 15, 0, Math.PI * 2);
+  ctx.strokeStyle = style.ringColor;
+  ctx.lineWidth = 2.5;
+  if (style.dashed) {
+    ctx.setLineDash([6, 5]);
+  }
   ctx.stroke();
+  ctx.restore();
 
   // Sandy beach
   ctx.beginPath();
@@ -108,21 +138,24 @@ export function drawIsland(ctx, island, time) {
     ctx.fill();
   }
 
-  // Command fort / bastion
+  // Command fort / ownership beacon
   if (hasFort) {
-    ctx.fillStyle = '#475569';
-    ctx.strokeStyle = '#cbd5e1';
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = style.fortBorder;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.rect(x - 14, y - 14, 28, 28);
+    ctx.rect(x - 13, y - 13, 26, 26);
     ctx.fill();
     ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(x, y, 7, 0, Math.PI * 2);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fill();
   }
+
+  ctx.beginPath();
+  ctx.arc(x, y, hasFort ? 7 : 6, 0, Math.PI * 2);
+  ctx.fillStyle = style.beaconColor;
+  ctx.fill();
+  ctx.strokeStyle = style.fortBorder;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 }
 
 /**
