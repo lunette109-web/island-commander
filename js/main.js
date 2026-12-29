@@ -16,6 +16,8 @@ function init() {
   const deployBtn = document.getElementById('btn-deploy');
   const pauseBtn = document.getElementById('btn-pause');
   const hudElement = document.getElementById('hud');
+  const missionBanner = document.getElementById('mission-banner');
+  const missionText = document.getElementById('mission-text');
   const mainMenu = document.getElementById('main-menu');
   const instructionsModal = document.getElementById('instructions-modal');
   const playBtn = document.getElementById('btn-play');
@@ -53,6 +55,18 @@ function init() {
     if (capturedElement) capturedElement.textContent = `Captured: ${hud.capturedIslands}`;
     if (remainingElement) remainingElement.textContent = `Remaining: ${hud.remainingIslands}`;
     if (deployBtn) deployBtn.disabled = !hud.canDeploy;
+
+    if (missionText) {
+      if (scene.gameStatus === 'won') {
+        missionText.textContent = 'Mission Complete! All islands captured.';
+      } else if (scene.gameStatus === 'lost') {
+        missionText.textContent = 'Mission Failed. Refresh to retry Level 1.';
+      } else if (hud.remainingIslands === 1) {
+        missionText.textContent = 'Final Objective: Assault the Enemy Citadel! Clear defenders and hold inside its ring to capture.';
+      } else {
+        missionText.textContent = 'Mission: Capture all 4 islands. Hold ships inside an island ring (clear of enemies) to fill capture to 100%.';
+      }
+    }
   };
 
   const engine = new GameEngine({
@@ -108,6 +122,7 @@ function init() {
     tutorialBtn.addEventListener('click', () => {
       if (mainMenu) mainMenu.classList.add('hidden');
       if (hudElement) hudElement.classList.remove('hidden');
+      if (missionBanner) missionBanner.classList.remove('hidden');
       engine.isPaused = false;
       if (pauseBtn) pauseBtn.textContent = 'Pause';
       scene.tutorialStep = 0;
@@ -133,6 +148,7 @@ function init() {
     playBtn.addEventListener('click', () => {
       if (mainMenu) mainMenu.classList.add('hidden');
       if (hudElement) hudElement.classList.remove('hidden');
+      if (missionBanner) missionBanner.classList.remove('hidden');
       engine.isPaused = false;
       if (pauseBtn) pauseBtn.textContent = 'Pause';
     });
