@@ -371,6 +371,20 @@ export class IslandScene {
     const playerShips = this.ships.filter((s) => s.owner === 'player');
     if (playerShips.length === 0) return;
 
+    // Level 2: Prioritize defending any enemy island currently under capture
+    if (this.level >= 2) {
+      const threatenedIsland = this.islands.find(
+        (isl) => isl.owner === 'enemy' && isl.capturingOwner === 'player' && isl.captureProgress > 10
+      );
+      if (threatenedIsland) {
+        const distToThreat = Math.hypot(threatenedIsland.x - enemy.x, threatenedIsland.y - enemy.y);
+        if (distToThreat <= 420) {
+          enemy.target = { x: threatenedIsland.x, y: threatenedIsland.y };
+          return;
+        }
+      }
+    }
+
     // Find nearest player ship
     let nearest = null;
     let nearestDist = Infinity;
@@ -384,26 +398,20 @@ export class IslandScene {
       }
     }
 
-    const aggroRange = 250;
+    const aggroRange = this.level >= 2 ? 260 : 220;
     const engageDist = 115;
 
     if (nearest && nearestDist <= aggroRange) {
       const distToPlayer = Math.hypot(nearest.x - enemy.x, nearest.y - enemy.y);
       if (distToPlayer > engageDist) {
         enemy.target = { x: nearest.x, y: nearest.y };
-        this.hazards = [
-        { x: 430, y: 360, radius: 58, type: 'storm' },
-        { x: 830, y: 210, radius: 52, type: 'minefield' },
-        { x: 830, y: 510, radius: 52, type: 'minefield' },
-        { x: 440, y: 180, radius: 48, type: 'storm' },
-      ];
-    } else {
+      } else {
         enemy.target = null;
         enemy.angle = Math.atan2(nearest.y - enemy.y, nearest.x - enemy.x);
       }
     } else if (home) {
       // Patrol around home island
-      const orbitAngle = this.time * 0.55 + (enemy.id === 'raider-3' ? Math.PI : 0);
+      const orbitAngle = this.time * 0.55 + (enemy.id === 'raider-3' || enemy.id === 'raider-4' ? Math.PI : 0);
       const orbitRadius = home.radius + 55;
       enemy.target = {
         x: home.x + Math.cos(orbitAngle) * orbitRadius,
