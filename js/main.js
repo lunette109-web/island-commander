@@ -6,7 +6,13 @@ import { IslandScene } from './game/IslandScene.js';
 function init() {
   const canvas = document.getElementById('game-canvas');
   const fpsElement = document.getElementById('hud-fps');
-  const fleetElement = document.getElementById('hud-fleet');
+  const levelElement = document.getElementById('hud-level');
+  const timerElement = document.getElementById('hud-timer');
+  const scoreElement = document.getElementById('hud-score');
+  const playerFleetElement = document.getElementById('hud-player-fleet');
+  const enemyFleetElement = document.getElementById('hud-enemy-fleet');
+  const capturedElement = document.getElementById('hud-captured');
+  const remainingElement = document.getElementById('hud-remaining');
   const deployBtn = document.getElementById('btn-deploy');
   const pauseBtn = document.getElementById('btn-pause');
 
@@ -14,14 +20,23 @@ function init() {
   const input = new InputManager(canvas, (cx, cy) => renderer.screenToWorld(cx, cy));
   const scene = new IslandScene();
 
+  const formatTime = (seconds) => {
+    const s = Math.ceil(seconds);
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
   const syncHud = () => {
-    const status = scene.getFleetStatus();
-    if (fleetElement) {
-      fleetElement.textContent = `Fleet: ${status.active}/${status.max} (Reserve: ${status.reserve})`;
-    }
-    if (deployBtn) {
-      deployBtn.disabled = !status.canDeploy;
-    }
+    const hud = scene.getHudState();
+    if (levelElement) levelElement.textContent = `Level: ${hud.level}`;
+    if (timerElement) timerElement.textContent = `Time: ${formatTime(hud.timeRemaining)}`;
+    if (scoreElement) scoreElement.textContent = `Score: ${hud.score}`;
+    if (playerFleetElement) playerFleetElement.textContent = `Player: ${hud.playerFleet}/${hud.maxFleet} (Res: ${hud.reserveFleet})`;
+    if (enemyFleetElement) enemyFleetElement.textContent = `Enemy: ${hud.enemyFleet}`;
+    if (capturedElement) capturedElement.textContent = `Captured: ${hud.capturedIslands}`;
+    if (remainingElement) remainingElement.textContent = `Remaining: ${hud.remainingIslands}`;
+    if (deployBtn) deployBtn.disabled = !hud.canDeploy;
   };
 
   const engine = new GameEngine({

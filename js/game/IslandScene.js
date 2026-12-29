@@ -14,6 +14,9 @@ import {
 export class IslandScene {
   constructor() {
     this.time = 0;
+    this.level = 1;
+    this.score = 0;
+    this.timeRemaining = 180;
     this.wasPointerDown = false;
 
     this.islands = [
@@ -56,6 +59,7 @@ export class IslandScene {
    */
   update(dt, input) {
     this.time += dt;
+    this.timeRemaining = Math.max(0, this.timeRemaining - dt);
 
     // Handle pointer click/tap for ship selection, island selection, or waypoint order
     if (input.pointer.isDown && !this.wasPointerDown) {
@@ -164,6 +168,7 @@ export class IslandScene {
           this.explosions.push({ x: p.x, y: p.y, radius: 6, maxRadius: 22, life: 0.3, maxLife: 0.3, color: p.owner === 'player' ? '#7dd3fc' : '#fca5a5' });
           this.damageTexts.push({ x: ship.x, y: ship.y - 26, text: `-${p.damage}`, life: 0.7, maxLife: 0.7, color: '#fef08a' });
           if (ship.hp <= 0) {
+            if (ship.owner === 'enemy') this.score += 100;
             this.explosions.push({ x: ship.x, y: ship.y, radius: 10, maxRadius: 42, life: 0.5, maxLife: 0.5, color: '#fb923c' });
           }
           hit = true;
@@ -275,6 +280,7 @@ export class IslandScene {
           island.owner = 'player';
           island.captureProgress = 0;
           island.capturingOwner = null;
+          this.score += 250;
         }
       } else if (enemyCount > 0 && playerCount === 0 && island.owner !== 'enemy') {
         if (island.capturingOwner !== 'enemy') {
@@ -356,6 +362,25 @@ export class IslandScene {
       life: 0.7,
     });
     ship.fireCooldown = ship.owner === 'player' ? 0.75 : 0.95;
+  }
+
+  getHudState() {
+    const fleet = this.getFleetStatus();
+    const enemyFleet = this.ships.filter((s) => s.owner === 'enemy').length;
+    const capturedIslands = this.islands.filter((isl) => isl.owner === 'player').length;
+    const remainingIslands = this.islands.length - capturedIslands;
+    return {
+      level: this.level,
+      timeRemaining: this.timeRemaining,
+      score: this.score,
+      playerFleet: fleet.active,
+      maxFleet: fleet.max,
+      reserveFleet: fleet.reserve,
+      enemyFleet,
+      capturedIslands,
+      remainingIslands,
+      canDeploy: fleet.canDeploy,
+    };
   }
 
   getFleetStatus() {
