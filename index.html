@@ -39,6 +39,7 @@
 
         <div class="menu-actions">
           <button id="btn-play" type="button" class="menu-btn primary">Play</button>
+          <button id="btn-tutorial" type="button" class="menu-btn">Interactive Tutorial</button>
           <button id="btn-instructions" type="button" class="menu-btn">Instructions</button>
           <button id="btn-sound" type="button" class="menu-btn">Sound: ON</button>
         </div>
@@ -61,6 +62,18 @@
           <li><strong>Pause:</strong> Press <em>P</em> or click <em>Pause</em>.</li>
         </ul>
         <button id="btn-close-instructions" type="button" class="menu-btn primary">Back</button>
+      </div>
+    </div>
+
+    <div id="tutorial-banner" class="tutorial-banner hidden">
+      <div class="tutorial-content">
+        <span id="tutorial-step-label" class="tutorial-step">Step 1 of 6</span>
+        <h3 id="tutorial-title" class="tutorial-title">Select Ships</h3>
+        <p id="tutorial-text" class="tutorial-text">Click or tap any blue ship to select it.</p>
+      </div>
+      <div class="tutorial-actions">
+        <button id="btn-tutorial-next" type="button" class="hud-btn">Next</button>
+        <button id="btn-tutorial-skip" type="button" class="hud-btn">Skip</button>
       </div>
     </div>
   </div>

@@ -17,6 +17,7 @@ export class IslandScene {
     this.level = 1;
     this.score = 0;
     this.timeRemaining = 180;
+    this.tutorialStep = -1;
     this.wasPointerDown = false;
 
     this.islands = [
@@ -428,6 +429,28 @@ export class IslandScene {
     return current + Math.sign(diff) * maxDelta;
   }
 
+  _renderTutorialGuide(ctx) {
+    if (this.tutorialStep < 0) return;
+    let target = null;
+    if (this.tutorialStep === 0) target = this.ships.find((s) => s.owner === 'player');
+    else if (this.tutorialStep === 1 || this.tutorialStep === 4) target = this.islands.find((i) => i.owner === 'player');
+    else if (this.tutorialStep === 2) target = { x: 480, y: 360, radius: 24 };
+    else if (this.tutorialStep === 3) target = this.islands.find((i) => i.owner === 'neutral');
+    else if (this.tutorialStep === 5) target = this.islands.find((i) => i.owner === 'enemy');
+
+    if (!target) return;
+    const pulse = 1 + Math.sin(this.time * 5) * 0.12;
+    const r = ((target.radius || 22) + 26) * pulse;
+    ctx.save();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   _spawnWake(ship) {
     if (Math.random() > 0.35) return;
     this.wakes.push({
@@ -497,6 +520,9 @@ export class IslandScene {
       ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
       ctx.stroke();
     }
+
+    // Visual guidance ring for active tutorial step
+    this._renderTutorialGuide(ctx);
 
     // Ships
     for (const ship of this.ships) {

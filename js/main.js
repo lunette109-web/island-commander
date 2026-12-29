@@ -19,9 +19,16 @@ function init() {
   const mainMenu = document.getElementById('main-menu');
   const instructionsModal = document.getElementById('instructions-modal');
   const playBtn = document.getElementById('btn-play');
+  const tutorialBtn = document.getElementById('btn-tutorial');
   const instructionsBtn = document.getElementById('btn-instructions');
   const closeInstructionsBtn = document.getElementById('btn-close-instructions');
   const soundBtn = document.getElementById('btn-sound');
+  const tutorialBanner = document.getElementById('tutorial-banner');
+  const tutorialStepLabel = document.getElementById('tutorial-step-label');
+  const tutorialTitle = document.getElementById('tutorial-title');
+  const tutorialText = document.getElementById('tutorial-text');
+  const tutorialNextBtn = document.getElementById('btn-tutorial-next');
+  const tutorialSkipBtn = document.getElementById('btn-tutorial-skip');
 
   let soundEnabled = true;
 
@@ -70,6 +77,55 @@ function init() {
     pauseBtn.addEventListener('click', () => {
       engine.togglePause();
       pauseBtn.textContent = engine.isPaused ? 'Resume' : 'Pause';
+    });
+  }
+
+  const tutorialSteps = [
+    { title: 'Select Ships', text: 'Click or tap any blue ship (highlighted in yellow) to select it.' },
+    { title: 'Select Islands', text: 'Click or tap any island to inspect its ownership status.' },
+    { title: 'Move Your Fleet', text: 'With a ship selected, click/tap open water or use WASD / Arrow keys.' },
+    { title: 'Capture Islands', text: 'Move ships near neutral or enemy islands to fill the capture ring.' },
+    { title: 'Manage Limited Fleet', text: 'Your fleet is capped at 4 ships. Select a blue island and click Deploy.' },
+    { title: 'Win & Lose', text: 'Win by capturing all islands before time runs out. Lose if your fleet is destroyed or time hits 00:00.' },
+  ];
+
+  const renderTutorialStep = () => {
+    const step = scene.tutorialStep;
+    if (step < 0 || step >= tutorialSteps.length) {
+      scene.tutorialStep = -1;
+      if (tutorialBanner) tutorialBanner.classList.add('hidden');
+      return;
+    }
+    const data = tutorialSteps[step];
+    if (tutorialStepLabel) tutorialStepLabel.textContent = `Step ${step + 1} of ${tutorialSteps.length}`;
+    if (tutorialTitle) tutorialTitle.textContent = data.title;
+    if (tutorialText) tutorialText.textContent = data.text;
+    if (tutorialNextBtn) tutorialNextBtn.textContent = step === tutorialSteps.length - 1 ? 'Finish' : 'Next';
+    if (tutorialBanner) tutorialBanner.classList.remove('hidden');
+  };
+
+  if (tutorialBtn) {
+    tutorialBtn.addEventListener('click', () => {
+      if (mainMenu) mainMenu.classList.add('hidden');
+      if (hudElement) hudElement.classList.remove('hidden');
+      engine.isPaused = false;
+      if (pauseBtn) pauseBtn.textContent = 'Pause';
+      scene.tutorialStep = 0;
+      renderTutorialStep();
+    });
+  }
+
+  if (tutorialNextBtn) {
+    tutorialNextBtn.addEventListener('click', () => {
+      scene.tutorialStep += 1;
+      renderTutorialStep();
+    });
+  }
+
+  if (tutorialSkipBtn) {
+    tutorialSkipBtn.addEventListener('click', () => {
+      scene.tutorialStep = -1;
+      renderTutorialStep();
     });
   }
 
