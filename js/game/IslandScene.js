@@ -17,32 +17,29 @@ export class IslandScene {
     this.level = 1;
     this.score = 0;
     this.timeRemaining = 180;
+    this.gameStatus = 'playing'; // 'playing' | 'won' | 'lost'
     this.tutorialStep = -1;
     this.wasPointerDown = false;
 
+    // Level 1: Manageable 4-island tutorial challenge
     this.islands = [
-      { id: 'home-base', x: 230, y: 520, radius: 74, owner: 'player', hasFort: true },
-      { id: 'west-outpost', x: 250, y: 190, radius: 48, owner: 'player', hasFort: false },
-      { id: 'central-atoll', x: 640, y: 360, radius: 66, owner: 'neutral', hasFort: true },
-      { id: 'north-shoal', x: 620, y: 135, radius: 42, owner: 'neutral', hasFort: false },
-      { id: 'south-cay', x: 700, y: 585, radius: 45, owner: 'neutral', hasFort: false },
-      { id: 'enemy-citadel', x: 1040, y: 210, radius: 76, owner: 'enemy', hasFort: true },
-      { id: 'east-bastion', x: 1010, y: 530, radius: 52, owner: 'enemy', hasFort: false },
+      { id: 'home-base', x: 240, y: 360, radius: 68, owner: 'player', hasFort: true },
+      { id: 'central-atoll', x: 560, y: 260, radius: 56, owner: 'neutral', hasFort: false },
+      { id: 'north-shoal', x: 640, y: 500, radius: 48, owner: 'neutral', hasFort: false },
+      { id: 'enemy-citadel', x: 1020, y: 360, radius: 68, owner: 'enemy', hasFort: true },
     ];
 
-    this.maxFleetSize = 4;
+    this.maxFleetSize = 3;
     this.reserveFleet = [
-      { id: 'frigate-2', speed: 230, hp: 100, maxHp: 100 },
       { id: 'scout-1', speed: 275, hp: 75, maxHp: 75 },
     ];
 
-    // Active ships: player starts with 2 deployed + 2 in reserve (max 4)
+    // Active ships: player starts with 2 deployed + 1 in reserve (max 3)
     this.ships = [
-      { id: 'flagship', x: 350, y: 470, angle: -0.4, speed: 210, hp: 140, maxHp: 140, owner: 'player', target: null, fireCooldown: 0 },
-      { id: 'frigate-1', x: 310, y: 560, angle: -0.2, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null, fireCooldown: 0 },
-      { id: 'raider-1', x: 930, y: 210, angle: 2.8, speed: 165, hp: 110, maxHp: 110, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
-      { id: 'raider-2', x: 910, y: 520, angle: 3.1, speed: 165, hp: 100, maxHp: 100, owner: 'enemy', homeIslandId: 'east-bastion', target: null, fireCooldown: 0 },
-      { id: 'raider-3', x: 1080, y: 360, angle: 3.0, speed: 185, hp: 90, maxHp: 90, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
+      { id: 'flagship', x: 350, y: 330, angle: 0, speed: 210, hp: 140, maxHp: 140, owner: 'player', target: null, fireCooldown: 0 },
+      { id: 'frigate-1', x: 350, y: 410, angle: 0, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null, fireCooldown: 0 },
+      { id: 'raider-1', x: 910, y: 300, angle: 3.1, speed: 165, hp: 105, maxHp: 105, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
+      { id: 'raider-2', x: 910, y: 420, angle: 3.1, speed: 165, hp: 95, maxHp: 95, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
     ];
 
     this.selectedShip = this.ships[0];
@@ -59,6 +56,7 @@ export class IslandScene {
    * @param {import('../engine/InputManager.js').InputManager} input
    */
   update(dt, input) {
+    if (this.gameStatus !== 'playing') return;
     this.time += dt;
     this.timeRemaining = Math.max(0, this.timeRemaining - dt);
 
@@ -204,6 +202,15 @@ export class IslandScene {
     this.ships = this.ships.filter((s) => s.hp > 0);
     if (this.selectedShip && !this.ships.includes(this.selectedShip)) {
       this.selectedShip = this.ships.find((s) => s.owner === 'player') || null;
+    }
+
+    // Check win / lose conditions
+    const allCaptured = this.islands.every((isl) => isl.owner === 'player');
+    const playerShipsLeft = this.ships.some((s) => s.owner === 'player') || this.reserveFleet.length > 0;
+    if (allCaptured) {
+      this.gameStatus = 'won';
+    } else if (this.timeRemaining <= 0 || !playerShipsLeft) {
+      this.gameStatus = 'lost';
     }
 
     // Update wake particles
@@ -561,7 +568,24 @@ export class IslandScene {
       ctx.restore();
     }
 
-    if (isPaused) {
+    if (this.gameStatus !== 'playing') {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
+      ctx.fillRect(0, 0, width, height);
+      const title = this.gameStatus === 'won' ? 'VICTORY! LEVEL 1 COMPLETE' : 'DEFEAT';
+      const color = this.gameStatus === 'won' ? '#38bdf8' : '#f87171';
+      renderer.drawText(title, width / 2, height / 2 - 16, {
+        color,
+        font: 'bold 40px system-ui, sans-serif',
+        align: 'center',
+        baseline: 'middle',
+      });
+      renderer.drawText(`Final Score: ${this.score}`, width / 2, height / 2 + 28, {
+        color: '#f8fafc',
+        font: '20px system-ui, sans-serif',
+        align: 'center',
+        baseline: 'middle',
+      });
+    } else if (isPaused) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
       ctx.fillRect(0, 0, width, height);
       renderer.drawText('PAUSED', width / 2, height / 2, {
