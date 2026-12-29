@@ -13,38 +13,64 @@ import {
  */
 export class IslandScene {
   constructor() {
-    this.resetLevel1();
+    this.loadLevel(1);
   }
 
   resetLevel1() {
+    this.loadLevel(1);
+  }
+
+  loadLevel(levelNumber = 1) {
     this.time = 0;
-    this.level = 1;
-    this.score = 0;
-    this.timeRemaining = 180;
+    this.level = levelNumber;
+    this.score = levelNumber === 1 ? 0 : this.score || 0;
     this.gameStatus = 'playing'; // 'playing' | 'won' | 'lost'
     this.tutorialStep = -1;
     this.wasPointerDown = false;
 
-    // Level 1: Manageable 4-island tutorial challenge
-    this.islands = [
-      { id: 'home-base', x: 240, y: 360, radius: 68, owner: 'player', hasFort: true },
-      { id: 'central-atoll', x: 560, y: 260, radius: 56, owner: 'neutral', hasFort: false },
-      { id: 'north-shoal', x: 640, y: 500, radius: 48, owner: 'neutral', hasFort: false },
-      { id: 'enemy-citadel', x: 1020, y: 360, radius: 68, owner: 'enemy', hasFort: true },
-    ];
-
-    this.maxFleetSize = 3;
-    this.reserveFleet = [
-      { id: 'scout-1', speed: 275, hp: 75, maxHp: 75 },
-    ];
-
-    // Active ships: player starts with 2 deployed + 1 in reserve (max 3)
-    this.ships = [
-      { id: 'flagship', x: 350, y: 330, angle: 0, speed: 210, hp: 140, maxHp: 140, owner: 'player', target: null, fireCooldown: 0 },
-      { id: 'frigate-1', x: 350, y: 410, angle: 0, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null, fireCooldown: 0 },
-      { id: 'raider-1', x: 910, y: 300, angle: 3.1, speed: 165, hp: 105, maxHp: 105, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
-      { id: 'raider-2', x: 910, y: 420, angle: 3.1, speed: 165, hp: 95, maxHp: 95, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
-    ];
+    if (levelNumber === 2) {
+      this.timeRemaining = 210;
+      this.islands = [
+        { id: 'home-base', x: 200, y: 500, radius: 68, owner: 'player', hasFort: true },
+        { id: 'west-outpost', x: 220, y: 190, radius: 46, owner: 'player', hasFort: false },
+        { id: 'central-atoll', x: 640, y: 360, radius: 64, owner: 'neutral', hasFort: true },
+        { id: 'north-shoal', x: 620, y: 135, radius: 42, owner: 'neutral', hasFort: false },
+        { id: 'south-cay', x: 680, y: 585, radius: 44, owner: 'neutral', hasFort: false },
+        { id: 'east-bastion', x: 1030, y: 530, radius: 54, owner: 'enemy', hasFort: true },
+        { id: 'enemy-citadel', x: 1050, y: 200, radius: 74, owner: 'enemy', hasFort: true },
+      ];
+      this.maxFleetSize = 4;
+      this.reserveFleet = [
+        { id: 'frigate-2', speed: 230, hp: 100, maxHp: 100 },
+        { id: 'scout-1', speed: 275, hp: 75, maxHp: 75 },
+      ];
+      this.ships = [
+        { id: 'flagship', x: 320, y: 460, angle: -0.3, speed: 210, hp: 140, maxHp: 140, owner: 'player', target: null, fireCooldown: 0 },
+        { id: 'frigate-1', x: 310, y: 550, angle: -0.2, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null, fireCooldown: 0 },
+        { id: 'raider-1', x: 930, y: 200, angle: 3.0, speed: 175, hp: 115, maxHp: 115, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
+        { id: 'raider-2', x: 950, y: 270, angle: 2.9, speed: 175, hp: 105, maxHp: 105, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
+        { id: 'raider-3', x: 920, y: 520, angle: 3.1, speed: 175, hp: 110, maxHp: 110, owner: 'enemy', homeIslandId: 'east-bastion', target: null, fireCooldown: 0 },
+        { id: 'raider-4', x: 1080, y: 360, angle: 3.0, speed: 185, hp: 95, maxHp: 95, owner: 'enemy', homeIslandId: 'east-bastion', target: null, fireCooldown: 0 },
+      ];
+    } else {
+      this.timeRemaining = 180;
+      this.islands = [
+        { id: 'home-base', x: 240, y: 360, radius: 68, owner: 'player', hasFort: true },
+        { id: 'central-atoll', x: 560, y: 260, radius: 56, owner: 'neutral', hasFort: false },
+        { id: 'north-shoal', x: 640, y: 500, radius: 48, owner: 'neutral', hasFort: false },
+        { id: 'enemy-citadel', x: 1020, y: 360, radius: 68, owner: 'enemy', hasFort: true },
+      ];
+      this.maxFleetSize = 3;
+      this.reserveFleet = [
+        { id: 'scout-1', speed: 275, hp: 75, maxHp: 75 },
+      ];
+      this.ships = [
+        { id: 'flagship', x: 350, y: 330, angle: 0, speed: 210, hp: 140, maxHp: 140, owner: 'player', target: null, fireCooldown: 0 },
+        { id: 'frigate-1', x: 350, y: 410, angle: 0, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null, fireCooldown: 0 },
+        { id: 'raider-1', x: 910, y: 300, angle: 3.1, speed: 165, hp: 105, maxHp: 105, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
+        { id: 'raider-2', x: 910, y: 420, angle: 3.1, speed: 165, hp: 95, maxHp: 95, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
+      ];
+    }
 
     this.selectedShip = this.ships[0];
     this.selectedIsland = null;

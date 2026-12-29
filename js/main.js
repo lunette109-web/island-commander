@@ -35,6 +35,7 @@ function init() {
   const endTitle = document.getElementById('end-title');
   const endSummary = document.getElementById('end-summary');
   const restartBtn = document.getElementById('btn-restart');
+  const nextLevelBtn = document.getElementById('btn-next-level');
   const endMenuBtn = document.getElementById('btn-end-menu');
 
   let soundEnabled = true;
@@ -76,11 +77,14 @@ function init() {
     if (endScreen && scene.gameStatus !== 'playing') {
       endScreen.classList.remove('hidden');
       if (endTitle) {
-        endTitle.textContent = scene.gameStatus === 'won' ? 'VICTORY! LEVEL 1 COMPLETE' : 'DEFEAT';
+        endTitle.textContent = scene.gameStatus === 'won' ? `VICTORY! LEVEL ${scene.level} COMPLETE` : 'DEFEAT';
         endTitle.style.color = scene.gameStatus === 'won' ? '#38bdf8' : '#f87171';
       }
       if (endSummary) {
-        endSummary.textContent = `Final Score: ${hud.score} • Captured Islands: ${hud.capturedIslands}/4`;
+        endSummary.textContent = `Final Score: ${hud.score} • Captured Islands: ${hud.capturedIslands}/${scene.islands.length}`;
+      }
+      if (nextLevelBtn) {
+        nextLevelBtn.classList.toggle('hidden', !(scene.gameStatus === 'won' && scene.level === 1));
       }
     }
   };
@@ -160,9 +164,19 @@ function init() {
     });
   }
 
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener('click', () => {
+      scene.loadLevel(2);
+      if (endScreen) endScreen.classList.add('hidden');
+      engine.isPaused = false;
+      if (pauseBtn) pauseBtn.textContent = 'Pause';
+      syncHud();
+    });
+  }
+
   if (restartBtn) {
     restartBtn.addEventListener('click', () => {
-      scene.resetLevel1();
+      scene.loadLevel(scene.level);
       if (endScreen) endScreen.classList.add('hidden');
       engine.isPaused = false;
       if (pauseBtn) pauseBtn.textContent = 'Pause';
