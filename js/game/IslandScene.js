@@ -4,6 +4,7 @@ import {
   drawShip,
   drawSelectionIndicator,
   drawWaypointMarker,
+  drawProjectile,
 } from './Visuals.js';
 
 /**
@@ -25,17 +26,20 @@ export class IslandScene {
       { id: 'east-bastion', x: 1010, y: 530, radius: 52, owner: 'enemy', hasFort: false },
     ];
 
-    // Player's limited fleet (4 ships) + enemy patrol
+    // Player's limited fleet (4 ships) + enemy defenders assigned to enemy islands
     this.ships = [
-      { id: 'flagship', x: 350, y: 470, angle: -0.4, speed: 210, hp: 140, maxHp: 140, owner: 'player', target: null },
-      { id: 'frigate-1', x: 310, y: 560, angle: -0.2, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null },
-      { id: 'frigate-2', x: 400, y: 550, angle: -0.5, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null },
-      { id: 'scout-1', x: 350, y: 260, angle: 0.1, speed: 275, hp: 75, maxHp: 75, owner: 'player', target: null },
-      { id: 'raider-1', x: 920, y: 220, angle: 2.6, speed: 170, hp: 110, maxHp: 110, owner: 'enemy', target: null },
+      { id: 'flagship', x: 350, y: 470, angle: -0.4, speed: 210, hp: 140, maxHp: 140, owner: 'player', target: null, fireCooldown: 0 },
+      { id: 'frigate-1', x: 310, y: 560, angle: -0.2, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null, fireCooldown: 0 },
+      { id: 'frigate-2', x: 400, y: 550, angle: -0.5, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null, fireCooldown: 0 },
+      { id: 'scout-1', x: 350, y: 260, angle: 0.1, speed: 275, hp: 75, maxHp: 75, owner: 'player', target: null, fireCooldown: 0 },
+      { id: 'raider-1', x: 930, y: 210, angle: 2.8, speed: 165, hp: 110, maxHp: 110, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
+      { id: 'raider-2', x: 910, y: 520, angle: 3.1, speed: 165, hp: 100, maxHp: 100, owner: 'enemy', homeIslandId: 'east-bastion', target: null, fireCooldown: 0 },
+      { id: 'raider-3', x: 1080, y: 360, angle: 3.0, speed: 185, hp: 90, maxHp: 90, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
     ];
 
     this.selectedShip = this.ships[0];
     this.wakes = [];
+    this.projectiles = [];
   }
 
   /**
@@ -79,8 +83,14 @@ export class IslandScene {
       }
     }
 
-    // Update ships moving toward waypoints
+    // Update enemy AI & ship movement
     for (const ship of this.ships) {
+      ship.fireCooldown = Math.max(0, ship.fireCooldown - dt);
+
+      if (ship.owner === 'enemy') {
+        this._updateEnemyAI(ship);
+      }
+
       if (ship.target) {
         const dx = ship.target.x - ship.x;
         const dy = ship.target.y - ship.y;
@@ -99,6 +109,36 @@ export class IslandScene {
       // Clamp ships inside the 1280x720 arena
       ship.x = Math.max(24, Math.min(1256, ship.x));
       ship.y = Math.max(24, Math.min(696, ship.y));
+
+      // Auto-fire at nearest opposing ship within range
+      this._tryAutoFire(ship);
+    }
+
+    // Update projectiles & check hits
+    for (let i = this.projectiles.length - 1; i >= 0; i -= 1) {
+      const p = this.projectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+
+      let hit = false;
+      for (const ship of this.ships) {
+        if (ship.owner !== p.owner && Math.hypot(ship.x - p.x, ship.y - p.y) <= 18) {
+          ship.hp -= p.damage;
+          hit = true;
+          break;
+        }
+      }
+
+      if (hit || p.life <= 0) {
+        this.projectiles.splice(i, 1);
+      }
+    }
+
+    // Remove destroyed ships
+    this.ships = this.ships.filter((s) => s.hp > 0);
+    if (this.selectedShip && !this.ships.includes(this.selectedShip)) {
+      this.selectedShip = this.ships.find((s) => s.owner === 'player') || null;
     }
 
     // Update wake particles
@@ -110,6 +150,68 @@ export class IslandScene {
         this.wakes.splice(i, 1);
       }
     }
+  }
+
+  _updateEnemyAI(enemy) {
+    const home = this.islands.find((isl) => isl.id === enemy.homeIslandId);
+    const playerShips = this.ships.filter((s) => s.owner === 'player');
+    if (playerShips.length === 0) return;
+
+    // Find nearest player ship
+    let nearest = null;
+    let nearestDist = Infinity;
+    for (const p of playerShips) {
+      const d = Math.hypot(p.x - enemy.x, p.y - enemy.y);
+      const dHome = home ? Math.hypot(p.x - home.x, p.y - home.y) : Infinity;
+      const threatDist = Math.min(d, dHome);
+      if (threatDist < nearestDist) {
+        nearestDist = threatDist;
+        nearest = p;
+      }
+    }
+
+    const aggroRange = 250;
+    const engageDist = 115;
+
+    if (nearest && nearestDist <= aggroRange) {
+      const distToPlayer = Math.hypot(nearest.x - enemy.x, nearest.y - enemy.y);
+      if (distToPlayer > engageDist) {
+        enemy.target = { x: nearest.x, y: nearest.y };
+      } else {
+        enemy.target = null;
+        enemy.angle = Math.atan2(nearest.y - enemy.y, nearest.x - enemy.x);
+      }
+    } else if (home) {
+      // Patrol around home island
+      const orbitAngle = this.time * 0.55 + (enemy.id === 'raider-3' ? Math.PI : 0);
+      const orbitRadius = home.radius + 55;
+      enemy.target = {
+        x: home.x + Math.cos(orbitAngle) * orbitRadius,
+        y: home.y + Math.sin(orbitAngle) * orbitRadius,
+      };
+    }
+  }
+
+  _tryAutoFire(ship) {
+    if (ship.fireCooldown > 0) return;
+    const attackRange = 160;
+    const target = this.ships.find(
+      (other) => other.owner !== ship.owner && Math.hypot(other.x - ship.x, other.y - ship.y) <= attackRange
+    );
+    if (!target) return;
+
+    const angle = Math.atan2(target.y - ship.y, target.x - ship.x);
+    const projSpeed = 380;
+    this.projectiles.push({
+      x: ship.x + Math.cos(angle) * 18,
+      y: ship.y + Math.sin(angle) * 18,
+      vx: Math.cos(angle) * projSpeed,
+      vy: Math.sin(angle) * projSpeed,
+      owner: ship.owner,
+      damage: 14,
+      life: 0.7,
+    });
+    ship.fireCooldown = ship.owner === 'player' ? 0.75 : 0.95;
   }
 
   _spawnWake(ship) {
@@ -158,6 +260,11 @@ export class IslandScene {
     // Ships
     for (const ship of this.ships) {
       drawShip(ctx, ship);
+    }
+
+    // Projectiles
+    for (const proj of this.projectiles) {
+      drawProjectile(ctx, proj);
     }
 
     if (isPaused) {

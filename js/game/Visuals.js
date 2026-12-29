@@ -265,3 +265,25 @@ export function drawWaypointMarker(ctx, x, y, time) {
   ctx.fill();
   ctx.restore();
 }
+
+/**
+ * Draw a cannon projectile.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Object} proj
+ */
+export function drawProjectile(ctx, proj) {
+  const color = proj.owner === 'player' ? '#7dd3fc' : '#fca5a5';
+  const glow = proj.owner === 'player' ? '#0284c7' : '#dc2626';
+
+  ctx.save();
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(proj.x, proj.y, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(proj.x, proj.y, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
