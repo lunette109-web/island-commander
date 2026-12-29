@@ -15,6 +15,8 @@ function init() {
   const remainingElement = document.getElementById('hud-remaining');
   const deployBtn = document.getElementById('btn-deploy');
   const pauseBtn = document.getElementById('btn-pause');
+  const hudRestartBtn = document.getElementById('btn-hud-restart');
+  const hudMenuBtn = document.getElementById('btn-hud-menu');
   const hudElement = document.getElementById('hud');
   const missionBanner = document.getElementById('mission-banner');
   const missionText = document.getElementById('mission-text');
@@ -118,7 +120,30 @@ function init() {
         }
       }
 
-      if (nextLevelBtn) {
+      if (hudRestartBtn) {
+    hudRestartBtn.addEventListener('click', () => {
+      scene.loadLevel(scene.level);
+      if (endScreen) endScreen.classList.add('hidden');
+      engine.isPaused = false;
+      if (pauseBtn) pauseBtn.textContent = 'Pause';
+      syncHud();
+    });
+  }
+
+  if (hudMenuBtn) {
+    hudMenuBtn.addEventListener('click', () => {
+      scene.loadLevel(1);
+      if (endScreen) endScreen.classList.add('hidden');
+      if (hudElement) hudElement.classList.add('hidden');
+      if (missionBanner) missionBanner.classList.add('hidden');
+      if (tutorialBanner) tutorialBanner.classList.add('hidden');
+      if (mainMenu) mainMenu.classList.remove('hidden');
+      engine.isPaused = true;
+      syncHud();
+    });
+  }
+
+  if (nextLevelBtn) {
         nextLevelBtn.classList.toggle('hidden', !(scene.gameStatus === 'won' && scene.level === 1));
       }
     } else {
@@ -198,6 +223,29 @@ function init() {
     tutorialSkipBtn.addEventListener('click', () => {
       scene.tutorialStep = -1;
       renderTutorialStep();
+    });
+  }
+
+  if (hudRestartBtn) {
+    hudRestartBtn.addEventListener('click', () => {
+      scene.loadLevel(scene.level);
+      if (endScreen) endScreen.classList.add('hidden');
+      engine.isPaused = false;
+      if (pauseBtn) pauseBtn.textContent = 'Pause';
+      syncHud();
+    });
+  }
+
+  if (hudMenuBtn) {
+    hudMenuBtn.addEventListener('click', () => {
+      scene.loadLevel(1);
+      if (endScreen) endScreen.classList.add('hidden');
+      if (hudElement) hudElement.classList.add('hidden');
+      if (missionBanner) missionBanner.classList.add('hidden');
+      if (tutorialBanner) tutorialBanner.classList.add('hidden');
+      if (mainMenu) mainMenu.classList.remove('hidden');
+      engine.isPaused = true;
+      syncHud();
     });
   }
 

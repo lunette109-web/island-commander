@@ -24,7 +24,7 @@ export class IslandScene {
   loadLevel(levelNumber = 1) {
     this.time = 0;
     this.level = levelNumber;
-    this.score = levelNumber === 1 ? 0 : this.score || 0;
+    this.score = 0;
     this.gameStatus = 'playing'; // 'playing' | 'won' | 'lost'
     this.tutorialStep = -1;
     this.wasPointerDown = false;
