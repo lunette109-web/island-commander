@@ -31,6 +31,11 @@ function init() {
   const tutorialText = document.getElementById('tutorial-text');
   const tutorialNextBtn = document.getElementById('btn-tutorial-next');
   const tutorialSkipBtn = document.getElementById('btn-tutorial-skip');
+  const endScreen = document.getElementById('end-screen');
+  const endTitle = document.getElementById('end-title');
+  const endSummary = document.getElementById('end-summary');
+  const restartBtn = document.getElementById('btn-restart');
+  const endMenuBtn = document.getElementById('btn-end-menu');
 
   let soundEnabled = true;
 
@@ -65,6 +70,17 @@ function init() {
         missionText.textContent = 'Final Objective: Assault the Enemy Citadel! Clear defenders and hold inside its ring to capture.';
       } else {
         missionText.textContent = 'Mission: Capture all 4 islands. Hold ships inside an island ring (clear of enemies) to fill capture to 100%.';
+      }
+    }
+
+    if (endScreen && scene.gameStatus !== 'playing') {
+      endScreen.classList.remove('hidden');
+      if (endTitle) {
+        endTitle.textContent = scene.gameStatus === 'won' ? 'VICTORY! LEVEL 1 COMPLETE' : 'DEFEAT';
+        endTitle.style.color = scene.gameStatus === 'won' ? '#38bdf8' : '#f87171';
+      }
+      if (endSummary) {
+        endSummary.textContent = `Final Score: ${hud.score} • Captured Islands: ${hud.capturedIslands}/4`;
       }
     }
   };
@@ -141,6 +157,28 @@ function init() {
     tutorialSkipBtn.addEventListener('click', () => {
       scene.tutorialStep = -1;
       renderTutorialStep();
+    });
+  }
+
+  if (restartBtn) {
+    restartBtn.addEventListener('click', () => {
+      scene.resetLevel1();
+      if (endScreen) endScreen.classList.add('hidden');
+      engine.isPaused = false;
+      if (pauseBtn) pauseBtn.textContent = 'Pause';
+      syncHud();
+    });
+  }
+
+  if (endMenuBtn) {
+    endMenuBtn.addEventListener('click', () => {
+      scene.resetLevel1();
+      if (endScreen) endScreen.classList.add('hidden');
+      if (hudElement) hudElement.classList.add('hidden');
+      if (missionBanner) missionBanner.classList.add('hidden');
+      if (mainMenu) mainMenu.classList.remove('hidden');
+      engine.isPaused = true;
+      syncHud();
     });
   }
 

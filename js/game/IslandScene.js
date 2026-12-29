@@ -13,6 +13,10 @@ import {
  */
 export class IslandScene {
   constructor() {
+    this.resetLevel1();
+  }
+
+  resetLevel1() {
     this.time = 0;
     this.level = 1;
     this.score = 0;
