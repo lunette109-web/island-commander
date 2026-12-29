@@ -1,6 +1,7 @@
 import { GameEngine } from './engine/GameEngine.js';
 import { Renderer } from './engine/Renderer.js';
 import { InputManager } from './engine/InputManager.js';
+import { SoundManager } from './engine/SoundManager.js';
 import { IslandScene } from './game/IslandScene.js';
 
 function init() {
@@ -49,7 +50,8 @@ function init() {
 
   const renderer = new Renderer(canvas, 1280, 720);
   const input = new InputManager(canvas, (cx, cy) => renderer.screenToWorld(cx, cy));
-  const scene = new IslandScene();
+  const sound = new SoundManager();
+  const scene = new IslandScene(sound);
 
   const formatTime = (seconds) => {
     const s = Math.ceil(seconds);
@@ -205,6 +207,7 @@ function init() {
       if (mainMenu) mainMenu.classList.add('hidden');
       if (hudElement) hudElement.classList.remove('hidden');
       if (missionBanner) missionBanner.classList.remove('hidden');
+      sound.startMusic();
       engine.isPaused = false;
       if (pauseBtn) pauseBtn.textContent = 'Pause';
       scene.tutorialStep = 0;
@@ -286,6 +289,7 @@ function init() {
       if (mainMenu) mainMenu.classList.add('hidden');
       if (hudElement) hudElement.classList.remove('hidden');
       if (missionBanner) missionBanner.classList.remove('hidden');
+      sound.startMusic();
       engine.isPaused = false;
       if (pauseBtn) pauseBtn.textContent = 'Pause';
     });
@@ -306,6 +310,7 @@ function init() {
   if (soundBtn) {
     soundBtn.addEventListener('click', () => {
       soundEnabled = !soundEnabled;
+      sound.setEnabled(soundEnabled);
       soundBtn.textContent = `Sound: ${soundEnabled ? 'ON' : 'OFF'}`;
     });
   }

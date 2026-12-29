@@ -13,7 +13,8 @@ import {
  * selection indicators, and water wake effects.
  */
 export class IslandScene {
-  constructor() {
+  constructor(sound = null) {
+    this.sound = sound;
     this.loadLevel(1);
   }
 
@@ -117,14 +118,17 @@ export class IslandScene {
       if (clickedShip) {
         this.selectedShip = clickedShip;
         this.selectedIsland = null;
+        if (this.sound) this.sound.playSelect();
       } else if (clickedIsland) {
         this.selectedIsland = clickedIsland;
         this.selectedShip = null;
+        if (this.sound) this.sound.playSelect();
       } else if (this.selectedShip) {
         this.selectedShip.target = {
           x: Math.max(24, Math.min(1256, px)),
           y: Math.max(24, Math.min(696, py)),
         };
+        if (this.sound) this.sound.playMove();
       }
     }
     this.wasPointerDown = input.pointer.isDown;
@@ -349,6 +353,8 @@ export class IslandScene {
           island.captureProgress = 0;
           island.capturingOwner = null;
           this.score += 250;
+          this.explosions.push({ x: island.x, y: island.y, radius: island.radius, maxRadius: island.radius + 55, life: 0.6, maxLife: 0.6, color: '#38bdf8' });
+          if (this.sound) this.sound.playCapture();
         }
       } else if (enemyCount > 0 && playerCount === 0 && island.owner !== 'enemy') {
         if (island.capturingOwner !== 'enemy') {
@@ -444,6 +450,7 @@ export class IslandScene {
       life: 0.7,
     });
     ship.fireCooldown = ship.owner === 'player' ? 0.75 : 0.95;
+    if (this.sound) this.sound.playCannon();
   }
 
   getHudState() {
