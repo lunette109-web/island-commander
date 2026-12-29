@@ -89,14 +89,35 @@ function init() {
       }
 
       endScreen.classList.remove('hidden');
-      if (endTitle) {
-        endTitle.textContent = scene.gameStatus === 'won' ? `VICTORY! LEVEL ${scene.level} COMPLETE` : 'DEFEAT';
-        endTitle.style.color = scene.gameStatus === 'won' ? '#38bdf8' : '#f87171';
+      const perf = levelPerformance[scene.level];
+      const totalCampaignScore = levelPerformance[1].bestScore + levelPerformance[2].bestScore;
+
+      if (scene.gameStatus === 'won' && scene.level === 2) {
+        if (endTitle) {
+          endTitle.textContent = 'CAMPAIGN COMPLETE! OVERALL VICTORY';
+          endTitle.style.color = '#38bdf8';
+        }
+        if (endSummary) {
+          endSummary.textContent = `Level 2 Score: ${hud.score} (Best: ${perf.bestScore}) • Total Campaign Best: ${totalCampaignScore}`;
+        }
+      } else if (scene.gameStatus === 'won') {
+        if (endTitle) {
+          endTitle.textContent = 'VICTORY! LEVEL 1 COMPLETE';
+          endTitle.style.color = '#38bdf8';
+        }
+        if (endSummary) {
+          endSummary.textContent = `Level 1 Score: ${hud.score} (Best: ${perf.bestScore}) • Islands: ${hud.capturedIslands}/${scene.islands.length}`;
+        }
+      } else {
+        if (endTitle) {
+          endTitle.textContent = `DEFEAT — LEVEL ${scene.level}`;
+          endTitle.style.color = '#f87171';
+        }
+        if (endSummary) {
+          endSummary.textContent = `Fleet lost or time expired. Score: ${hud.score} • Islands: ${hud.capturedIslands}/${scene.islands.length}`;
+        }
       }
-      if (endSummary) {
-        const perf = levelPerformance[scene.level];
-        endSummary.textContent = `Level ${scene.level} Score: ${hud.score} (Best: ${perf.bestScore}) • Islands: ${hud.capturedIslands}/${scene.islands.length}`;
-      }
+
       if (nextLevelBtn) {
         nextLevelBtn.classList.toggle('hidden', !(scene.gameStatus === 'won' && scene.level === 1));
       }
