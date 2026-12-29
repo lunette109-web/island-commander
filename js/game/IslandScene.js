@@ -5,6 +5,7 @@ import {
   drawSelectionIndicator,
   drawWaypointMarker,
   drawProjectile,
+  drawHazard,
 } from './Visuals.js';
 
 /**
@@ -52,6 +53,12 @@ export class IslandScene {
         { id: 'raider-3', x: 920, y: 520, angle: 3.1, speed: 175, hp: 110, maxHp: 110, owner: 'enemy', homeIslandId: 'east-bastion', target: null, fireCooldown: 0 },
         { id: 'raider-4', x: 1080, y: 360, angle: 3.0, speed: 185, hp: 95, maxHp: 95, owner: 'enemy', homeIslandId: 'east-bastion', target: null, fireCooldown: 0 },
       ];
+      this.hazards = [
+        { x: 430, y: 360, radius: 58, type: 'storm' },
+        { x: 830, y: 210, radius: 52, type: 'minefield' },
+        { x: 830, y: 510, radius: 52, type: 'minefield' },
+        { x: 440, y: 180, radius: 48, type: 'storm' },
+      ];
     } else {
       this.timeRemaining = 180;
       this.islands = [
@@ -69,6 +76,10 @@ export class IslandScene {
         { id: 'frigate-1', x: 350, y: 410, angle: 0, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null, fireCooldown: 0 },
         { id: 'raider-1', x: 910, y: 300, angle: 3.1, speed: 165, hp: 105, maxHp: 105, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
         { id: 'raider-2', x: 910, y: 420, angle: 3.1, speed: 165, hp: 95, maxHp: 95, owner: 'enemy', homeIslandId: 'enemy-citadel', target: null, fireCooldown: 0 },
+      ];
+      this.hazards = [
+        { x: 410, y: 490, radius: 56, type: 'storm' },
+        { x: 790, y: 240, radius: 48, type: 'minefield' },
       ];
     }
 
@@ -153,10 +164,17 @@ export class IslandScene {
         const dist = Math.hypot(dx, dy);
         if (dist <= 6) {
           ship.target = null;
-        } else {
+          this.hazards = [
+        { x: 430, y: 360, radius: 58, type: 'storm' },
+        { x: 830, y: 210, radius: 52, type: 'minefield' },
+        { x: 830, y: 510, radius: 52, type: 'minefield' },
+        { x: 440, y: 180, radius: 48, type: 'storm' },
+      ];
+    } else {
           const desiredAngle = Math.atan2(dy, dx);
           ship.angle = this._rotateToward(ship.angle, desiredAngle, 6.5 * dt);
-          const step = Math.min(ship.speed * dt, dist);
+          const speedMult = this._getHazardSpeedMultiplier(ship);
+          const step = Math.min(ship.speed * speedMult * dt, dist);
           ship.x += (dx / dist) * step;
           ship.y += (dy / dist) * step;
           this._spawnWake(ship);
@@ -181,6 +199,14 @@ export class IslandScene {
 
       // Auto-fire at nearest opposing ship within range
       this._tryAutoFire(ship);
+
+      // Apply hazard damage
+      for (const hazard of this.hazards) {
+        if (Math.hypot(ship.x - hazard.x, ship.y - hazard.y) <= hazard.radius) {
+          const dps = hazard.type === 'minefield' ? 14 : 6;
+          ship.hp -= dps * dt;
+        }
+      }
     }
 
     // Update projectiles & check hits
@@ -365,7 +391,13 @@ export class IslandScene {
       const distToPlayer = Math.hypot(nearest.x - enemy.x, nearest.y - enemy.y);
       if (distToPlayer > engageDist) {
         enemy.target = { x: nearest.x, y: nearest.y };
-      } else {
+        this.hazards = [
+        { x: 430, y: 360, radius: 58, type: 'storm' },
+        { x: 830, y: 210, radius: 52, type: 'minefield' },
+        { x: 830, y: 510, radius: 52, type: 'minefield' },
+        { x: 440, y: 180, radius: 48, type: 'storm' },
+      ];
+    } else {
         enemy.target = null;
         enemy.angle = Math.atan2(nearest.y - enemy.y, nearest.x - enemy.x);
       }
@@ -458,6 +490,15 @@ export class IslandScene {
     return true;
   }
 
+  _getHazardSpeedMultiplier(ship) {
+    for (const hazard of this.hazards) {
+      if (hazard.type === 'storm' && Math.hypot(ship.x - hazard.x, ship.y - hazard.y) <= hazard.radius) {
+        return 0.55;
+      }
+    }
+    return 1;
+  }
+
   _rotateToward(current, target, maxDelta) {
     let diff = target - current;
     while (diff > Math.PI) diff -= Math.PI * 2;
@@ -507,6 +548,11 @@ export class IslandScene {
     const { width, height, ctx } = renderer;
 
     drawOceanBackground(ctx, width, height, this.time);
+
+    // Ocean hazards (storms & minefields)
+    for (const hazard of this.hazards) {
+      drawHazard(ctx, hazard, this.time);
+    }
 
     // Water wake particles
     for (const w of this.wakes) {

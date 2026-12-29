@@ -338,3 +338,66 @@ export function drawProjectile(ctx, proj) {
   ctx.fill();
   ctx.restore();
 }
+
+/**
+ * Draw an ocean hazard zone (storm vortex or sea minefield).
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Object} hazard
+ * @param {number} time
+ */
+export function drawHazard(ctx, hazard, time) {
+  const { x, y, radius, type } = hazard;
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (type === 'storm') {
+    ctx.fillStyle = 'rgba(14, 116, 144, 0.22)';
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(time * 1.4);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.78, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.rotate(-time * 2.2);
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.45, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    // Minefield
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(248, 113, 113, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Floating mines
+    const mines = [
+      { dx: -radius * 0.4, dy: -radius * 0.25 },
+      { dx: radius * 0.35, dy: -radius * 0.3 },
+      { dx: 0, dy: radius * 0.38 },
+    ];
+    for (const m of mines) {
+      ctx.fillStyle = '#fca5a5';
+      ctx.beginPath();
+      ctx.arc(m.dx, m.dy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+}
