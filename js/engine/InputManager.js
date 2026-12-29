@@ -4,9 +4,11 @@
 export class InputManager {
   /**
    * @param {HTMLElement} targetElement
+   * @param {(clientX: number, clientY: number) => { x: number, y: number }} [screenToWorld]
    */
-  constructor(targetElement = window) {
+  constructor(targetElement = window, screenToWorld = null) {
     this.targetElement = targetElement;
+    this.screenToWorld = screenToWorld;
     this.keysDown = new Set();
     this.keysJustPressed = new Set();
 
@@ -73,9 +75,15 @@ export class InputManager {
   }
 
   _onPointerMove(e) {
-    const rect = this.targetElement.getBoundingClientRect();
-    this.pointer.x = e.clientX - rect.left;
-    this.pointer.y = e.clientY - rect.top;
+    if (this.screenToWorld) {
+      const world = this.screenToWorld(e.clientX, e.clientY);
+      this.pointer.x = world.x;
+      this.pointer.y = world.y;
+    } else {
+      const rect = this.targetElement.getBoundingClientRect();
+      this.pointer.x = e.clientX - rect.left;
+      this.pointer.y = e.clientY - rect.top;
+    }
   }
 
   _onPointerDown(e) {

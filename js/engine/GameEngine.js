@@ -99,6 +99,7 @@ export class GameEngine {
     }
 
     if (this.currentScene && typeof this.currentScene.render === 'function') {
+      this.renderer.beginFrame();
       this.currentScene.render(this.renderer, this.isPaused);
     }
 

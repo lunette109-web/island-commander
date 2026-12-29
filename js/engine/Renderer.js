@@ -1,44 +1,105 @@
 /**
- * 2D Canvas rendering wrapper with HiDPI support and drawing helpers.
+ * 2D Canvas rendering wrapper with fixed virtual arena dimensions,
+ * responsive uniform scaling, HiDPI support, and drawing helpers.
  */
 export class Renderer {
   /**
    * @param {HTMLCanvasElement} canvas
+   * @param {number} [virtualWidth=1280]
+   * @param {number} [virtualHeight=720]
    */
-  constructor(canvas) {
+  constructor(canvas, virtualWidth = 1280, virtualHeight = 720) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     if (!this.ctx) {
       throw new Error('Failed to initialize 2D rendering context.');
     }
 
-    this.width = 0;
-    this.height = 0;
+    this.virtualWidth = virtualWidth;
+    this.virtualHeight = virtualHeight;
+
+    // Viewport dimensions in CSS pixels
+    this.viewportWidth = 0;
+    this.viewportHeight = 0;
+
+    // Uniform scale & letterbox/pillarbox offset
+    this.scale = 1;
+    this.offsetX = 0;
+    this.offsetY = 0;
     this.dpr = 1;
   }
 
-  /**
-   * Resize the canvas backing store for crisp HiDPI rendering.
-   * @param {number} width
-   * @param {number} height
-   */
-  resize(width, height) {
-    this.dpr = window.devicePixelRatio || 1;
-    this.width = width;
-    this.height = height;
+  get width() {
+    return this.virtualWidth;
+  }
 
-    this.canvas.width = Math.floor(width * this.dpr);
-    this.canvas.height = Math.floor(height * this.dpr);
-    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+  get height() {
+    return this.virtualHeight;
   }
 
   /**
-   * Clear the entire viewport with a solid color.
+   * Resize the canvas backing store and compute responsive arena scaling.
+   * @param {number} viewportWidth
+   * @param {number} viewportHeight
+   */
+  resize(viewportWidth, viewportHeight) {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.viewportWidth = viewportWidth;
+    this.viewportHeight = viewportHeight;
+
+    this.canvas.width = Math.floor(viewportWidth * this.dpr);
+    this.canvas.height = Math.floor(viewportHeight * this.dpr);
+
+    const scaleX = viewportWidth / this.virtualWidth;
+    const scaleY = viewportHeight / this.virtualHeight;
+    this.scale = Math.min(scaleX, scaleY);
+
+    this.offsetX = (viewportWidth - this.virtualWidth * this.scale) / 2;
+    this.offsetY = (viewportHeight - this.virtualHeight * this.scale) / 2;
+  }
+
+  /**
+   * Prepare frame: clear full viewport (letterbox) and apply arena transform.
+   * @param {string} [letterboxColor='#07111e']
+   */
+  beginFrame(letterboxColor = '#07111e') {
+    const ctx = this.ctx;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.fillStyle = letterboxColor;
+    ctx.fillRect(0, 0, this.viewportWidth, this.viewportHeight);
+
+    ctx.translate(this.offsetX, this.offsetY);
+    ctx.scale(this.scale, this.scale);
+
+    // Clip rendering to the virtual arena bounds
+    ctx.beginPath();
+    ctx.rect(0, 0, this.virtualWidth, this.virtualHeight);
+    ctx.clip();
+  }
+
+  /**
+   * Convert client/screen coordinates into virtual arena coordinates.
+   * @param {number} clientX
+   * @param {number} clientY
+   * @returns {{ x: number, y: number }}
+   */
+  screenToWorld(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    const cssX = clientX - rect.left;
+    const cssY = clientY - rect.top;
+    return {
+      x: (cssX - this.offsetX) / this.scale,
+      y: (cssY - this.offsetY) / this.scale,
+    };
+  }
+
+  /**
+   * Clear the virtual arena with a solid color.
    * @param {string} [color='#0f172a']
    */
   clear(color = '#0f172a') {
     this.ctx.fillStyle = color;
-    this.ctx.fillRect(0, 0, this.width, this.height);
+    this.ctx.fillRect(0, 0, this.virtualWidth, this.virtualHeight);
   }
 
   /**

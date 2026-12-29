@@ -1,28 +1,22 @@
 /**
- * Initial playable scene demonstrating the 2D rendering environment,
- * ocean/island backdrop, and controllable commander unit.
+ * Single-screen 2D game arena (1280x720 virtual space) with ocean backdrop,
+ * island terrain, boundary clamping, and desktop + mobile controls.
  */
 export class IslandScene {
   constructor() {
     this.time = 0;
+    this.arenaRadius = 260;
     this.player = {
-      x: 0,
-      y: 0,
-      radius: 16,
-      speed: 240,
+      x: 640,
+      y: 360,
+      radius: 18,
+      speed: 260,
     };
   }
 
   onEnter(engine) {
     this.player.x = engine.renderer.width / 2;
     this.player.y = engine.renderer.height / 2;
-  }
-
-  onResize(width, height) {
-    if (this.player.x === 0 && this.player.y === 0) {
-      this.player.x = width / 2;
-      this.player.y = height / 2;
-    }
   }
 
   /**
@@ -43,6 +37,27 @@ export class IslandScene {
       const length = Math.hypot(dx, dy);
       this.player.x += (dx / length) * this.player.speed * dt;
       this.player.y += (dy / length) * this.player.speed * dt;
+    } else if (input.pointer.isDown) {
+      // Touch / mouse drag movement toward pointer in virtual arena coordinates
+      const pdx = input.pointer.x - this.player.x;
+      const pdy = input.pointer.y - this.player.y;
+      const dist = Math.hypot(pdx, pdy);
+      if (dist > 6) {
+        this.player.x += (pdx / dist) * this.player.speed * dt;
+        this.player.y += (pdy / dist) * this.player.speed * dt;
+      }
+    }
+
+    // Clamp player inside the island arena
+    const cx = 640;
+    const cy = 360;
+    const maxDist = this.arenaRadius - this.player.radius;
+    const offsetX = this.player.x - cx;
+    const offsetY = this.player.y - cy;
+    const distFromCenter = Math.hypot(offsetX, offsetY);
+    if (distFromCenter > maxDist) {
+      this.player.x = cx + (offsetX / distFromCenter) * maxDist;
+      this.player.y = cy + (offsetY / distFromCenter) * maxDist;
     }
   }
 
@@ -51,20 +66,40 @@ export class IslandScene {
    * @param {boolean} isPaused
    */
   render(renderer, isPaused) {
-    const { width, height } = renderer;
+    const { width, height, ctx } = renderer;
     const cx = width / 2;
     const cy = height / 2;
 
     // Deep ocean background
     renderer.clear('#0c2d48');
 
-    // Subtle animated shoreline / shallow water ring
-    const pulse = Math.sin(this.time * 2) * 6;
-    renderer.drawCircle(cx, cy, 220 + pulse, 'rgba(20, 93, 160, 0.45)');
+    // Subtle ocean grid
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 1;
+    const gridSize = 64;
+    ctx.beginPath();
+    for (let x = gridSize; x < width; x += gridSize) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+    }
+    for (let y = gridSize; y < height; y += gridSize) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+    }
+    ctx.stroke();
 
-    // Sandy beach & lush island center
-    renderer.drawCircle(cx, cy, 185, '#e6c280', '#d4a373', 4);
-    renderer.drawCircle(cx, cy, 145, '#2d6a4f', '#1b4332', 3);
+    // Animated shallow-water shoreline ring
+    const pulse = Math.sin(this.time * 2) * 8;
+    renderer.drawCircle(cx, cy, this.arenaRadius + 45 + pulse, 'rgba(20, 93, 160, 0.45)');
+
+    // Sandy beach & lush island arena
+    renderer.drawCircle(cx, cy, this.arenaRadius + 18, '#e6c280', '#d4a373', 4);
+    renderer.drawCircle(cx, cy, this.arenaRadius, '#2d6a4f', '#1b4332', 3);
+
+    // Arena border ring
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.18)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(2, 2, width - 4, height - 4);
 
     // Commander unit
     renderer.drawCircle(
@@ -77,10 +112,10 @@ export class IslandScene {
     );
 
     if (isPaused) {
-      renderer.ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-      renderer.ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.fillRect(0, 0, width, height);
       renderer.drawText('PAUSED', cx, cy, {
-        font: 'bold 36px system-ui, sans-serif',
+        font: 'bold 42px system-ui, sans-serif',
         align: 'center',
         baseline: 'middle',
       });

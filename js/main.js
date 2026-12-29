@@ -7,8 +7,8 @@ function init() {
   const canvas = document.getElementById('game-canvas');
   const fpsElement = document.getElementById('hud-fps');
 
-  const renderer = new Renderer(canvas);
-  const input = new InputManager(canvas);
+  const renderer = new Renderer(canvas, 1280, 720);
+  const input = new InputManager(canvas, (cx, cy) => renderer.screenToWorld(cx, cy));
 
   const engine = new GameEngine({
     renderer,
