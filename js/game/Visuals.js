@@ -159,14 +159,14 @@ export function drawIsland(ctx, island, time) {
 }
 
 /**
- * Draw a top-down strategy-game ship.
+ * Draw a top-down strategy-game ship with health bar.
  * @param {CanvasRenderingContext2D} ctx
  * @param {Object} ship
  */
 export function drawShip(ctx, ship) {
-  const { x, y, angle, faction = 'player' } = ship;
-  const hullColor = faction === 'player' ? '#38bdf8' : '#f87171';
-  const trimColor = faction === 'player' ? '#e0f2fe' : '#fee2e2';
+  const { x, y, angle, owner = 'player', hp = 100, maxHp = 100 } = ship;
+  const hullColor = owner === 'player' ? '#38bdf8' : '#f87171';
+  const trimColor = owner === 'player' ? '#e0f2fe' : '#fee2e2';
 
   ctx.save();
   ctx.translate(x, y);
@@ -200,6 +200,23 @@ export function drawShip(ctx, ship) {
   ctx.fillRect(-3, -2.5, 5, 5);
 
   ctx.restore();
+
+  // Health bar above ship
+  const barWidth = 34;
+  const barHeight = 4;
+  const barX = x - barWidth / 2;
+  const barY = y - 24;
+  const ratio = Math.max(0, Math.min(1, hp / maxHp));
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+  ctx.fillRect(barX - 1, barY - 1, barWidth + 2, barHeight + 2);
+
+  let hpColor = '#22c55e';
+  if (ratio <= 0.3) hpColor = '#ef4444';
+  else if (ratio <= 0.6) hpColor = '#f59e0b';
+
+  ctx.fillStyle = hpColor;
+  ctx.fillRect(barX, barY, barWidth * ratio, barHeight);
 }
 
 /**

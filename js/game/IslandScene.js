@@ -25,10 +25,13 @@ export class IslandScene {
       { id: 'east-bastion', x: 1010, y: 530, radius: 52, owner: 'enemy', hasFort: false },
     ];
 
+    // Player's limited fleet (4 ships) + enemy patrol
     this.ships = [
-      { id: 'flagship', x: 460, y: 420, angle: -0.4, speed: 220, faction: 'player', target: null },
-      { id: 'escort', x: 520, y: 480, angle: -0.3, speed: 240, faction: 'player', target: null },
-      { id: 'raider', x: 920, y: 220, angle: 2.6, speed: 150, faction: 'enemy', target: null },
+      { id: 'flagship', x: 350, y: 470, angle: -0.4, speed: 210, hp: 140, maxHp: 140, owner: 'player', target: null },
+      { id: 'frigate-1', x: 310, y: 560, angle: -0.2, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null },
+      { id: 'frigate-2', x: 400, y: 550, angle: -0.5, speed: 230, hp: 100, maxHp: 100, owner: 'player', target: null },
+      { id: 'scout-1', x: 350, y: 260, angle: 0.1, speed: 275, hp: 75, maxHp: 75, owner: 'player', target: null },
+      { id: 'raider-1', x: 920, y: 220, angle: 2.6, speed: 170, hp: 110, maxHp: 110, owner: 'enemy', target: null },
     ];
 
     this.selectedShip = this.ships[0];
@@ -45,7 +48,7 @@ export class IslandScene {
     // Handle pointer click/tap for ship selection or waypoint order
     if (input.pointer.isDown && !this.wasPointerDown) {
       const clickedShip = this.ships.find(
-        (s) => s.faction === 'player' && Math.hypot(s.x - input.pointer.x, s.y - input.pointer.y) <= 26
+        (s) => s.owner === 'player' && Math.hypot(s.x - input.pointer.x, s.y - input.pointer.y) <= 26
       );
       if (clickedShip) {
         this.selectedShip = clickedShip;
