@@ -1,0 +1,27 @@
+import { GameEngine } from './engine/GameEngine.js';
+import { Renderer } from './engine/Renderer.js';
+import { InputManager } from './engine/InputManager.js';
+import { IslandScene } from './game/IslandScene.js';
+
+function init() {
+  const canvas = document.getElementById('game-canvas');
+  const fpsElement = document.getElementById('hud-fps');
+
+  const renderer = new Renderer(canvas);
+  const input = new InputManager(canvas);
+
+  const engine = new GameEngine({
+    renderer,
+    input,
+    onFpsUpdate: (fps) => {
+      if (fpsElement) {
+        fpsElement.textContent = `FPS: ${fps}`;
+      }
+    },
+  });
+
+  engine.setScene(new IslandScene());
+  engine.start();
+}
+
+window.addEventListener('DOMContentLoaded', init);
